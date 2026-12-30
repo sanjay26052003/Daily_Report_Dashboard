@@ -184,9 +184,10 @@
     const label = colLabel(col.key);
     if (col.type === 'select') {
       const names = statusNames(sec);
-      const cur = val || names[0] || '';
+      const cur = val;
       const opts = names.includes(cur) || !cur ? names : [cur, ...names];
-      return `<td class="${col.cls || ''}"><select class="status tone-${toneOf(sec, cur)}" data-field="${col.key}" aria-label="${esc(label)}">${
+      // Empty status shows a "Select status" placeholder until one is picked.
+      return `<td class="${col.cls || ''}"><select class="status ${cur ? `tone-${toneOf(sec, cur)}` : 'tone-none'}" data-field="${col.key}" aria-label="${esc(label)}"><option value=""${cur ? '' : ' selected'}>Select status</option>${
         opts.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')
       }</select></td>`;
     }
@@ -391,8 +392,8 @@
 
   function addRow(sec, focus = true) {
     const rows = report()[sec];
-    // New rows start empty (only the first status is pre-selected).
-    rows.push({ task: '', work: '', isplar: '', assigned: '', team: '', shapes: '', remarks: '', status: statusNames(sec)[0] || '' });
+    // New rows start completely empty, status included.
+    rows.push({ task: '', work: '', isplar: '', assigned: '', team: '', shapes: '', remarks: '', status: '' });
     renderTable(sec);
     persistSoon();
     if (focus) focusCell(sec, rows.length - 1, 'task');
@@ -428,7 +429,7 @@
       const el = e.target.closest('select[data-field]');
       if (!el) return;
       report()[sec][rowOf(el)][el.dataset.field] = el.value;
-      el.className = `status tone-${toneOf(sec, el.value)}`;
+      el.className = `status ${el.value ? `tone-${toneOf(sec, el.value)}` : 'tone-none'}`;
       persistSoon();
     });
 
@@ -556,6 +557,7 @@
         // Swap each status drop-down for a static badge. html2canvas can't draw the SVG
         // background icon, so the icon is rebuilt from plain boxes (.si in styles.css).
         doc.querySelectorAll('select.status').forEach((sel) => {
+          if (!sel.value) { sel.replaceWith(''); return; } // no status chosen: leave the cell blank
           const tone = [...sel.classList].find((k) => k.startsWith('tone-')) || 'tone-grey';
           const span = doc.createElement('span');
           span.className = `status-badge ${tone} with-img`;
