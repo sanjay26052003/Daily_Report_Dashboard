@@ -520,6 +520,12 @@ body.busy, body.busy * { cursor: progress !important; }
 .capture td[contenteditable]:empty::before,
 .capture .remarks-text:empty::before { content: none; }
 .capture .grid tbody tr td { background: none !important; box-shadow: none !important; }
+/* Exported tables size each column to its content instead of the on-screen fixed widths. */
+.capture .grid { table-layout: auto; }
+.capture .grid th, .capture .grid td { width: auto !important; }
+.capture .grid .col-no, .capture .grid td.center, .capture .grid td.w-status, .capture .grid td.w-shapes { width: 1% !important; white-space: nowrap; }
+.capture .grid th { white-space: nowrap; }
+.capture .grid td { overflow-wrap: break-word; word-break: normal; }
 
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
