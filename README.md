@@ -24,7 +24,8 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **⚙ Settings**
   - Your name and designation: printed as a "Prepared by" block on every PDF / photo
     (also editable from the name menu at the top right).
-  - Company name, title, tagline, footer, logo, and the section titles
+  - Logo: the ICEIL logo is built in. Upload your own, or choose "No logo (text only)".
+  - Company name, title, tagline, footer, and the section titles
     (Completed / Pending / Remarks).
   - Columns: rename any column, and choose whether it shows in Completed, Pending or both.
   - Status options for each table: rename, recolour, add or remove.
@@ -49,5 +50,7 @@ bring your reports over with **Export backup** → **Import backup**.
 index.html      page layout
 css/styles.css  screen + print styles
 js/app.js       data, editing, export
+js/logo.js      built-in ICEIL logo (embedded so exports work from a file)
+assets/         ICEIL logo PNGs (dark text for white, white text for the sidebar)
 vendor/         html2canvas 1.4.1, jsPDF 2.5.1 (MIT), Inter font (OFL), for offline use
 ```

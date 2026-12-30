@@ -97,8 +97,11 @@ kbd { font-family: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid
 .side-brand { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px 34px; }
 .side-logo { color: #fff; width: 104px; height: 22px; margin-bottom: -2px; display: grid; place-items: center; }
 .side-logo svg { width: 100%; height: 100%; }
-.side-logo:has(img) { width: 150px; height: 72px; margin-bottom: 8px; background: #fff; border-radius: 12px; padding: 6px; }
-.side-logo img { width: 100%; height: 100%; object-fit: contain; }
+.side-logo:has(img) { width: 196px; height: auto; margin-bottom: 0; }
+.side-logo img { width: 100%; height: auto; max-height: 90px; object-fit: contain; display: block; }
+/* An uploaded logo may have a dark design, so it sits on a white card. */
+.side-logo.custom { background: #fff; border-radius: 12px; padding: 8px; }
+.side-sub[hidden], .brand-text[hidden] { display: none; }
 .side-name { font-weight: 800; font-size: 40px; line-height: 1; color: #fff; letter-spacing: .02em; }
 .side-name[hidden] { display: none; }
 .side-sub { font-size: 15px; font-weight: 500; color: #fff; margin-top: 8px; }
@@ -277,7 +280,7 @@ kbd { font-family: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid
 .report { padding: 30px 32px 22px; background: #fff; color: var(--ink); }
 .report-header { display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center; gap: 26px; color: var(--navy); }
 .brand { display: flex; align-items: center; gap: 14px; }
-.brand img { max-height: 72px; max-width: 170px; object-fit: contain; }
+.brand img { height: 84px; max-width: 260px; object-fit: contain; }
 .brand-name { font-size: 50px; font-weight: 800; letter-spacing: .01em; line-height: 1; }
 .brand-sub { font-size: 12.5px; font-weight: 700; letter-spacing: .38em; margin-top: 8px; }
 .divider { width: 3px; align-self: stretch; min-height: 84px; background: var(--navy); }

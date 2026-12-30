@@ -169,14 +169,22 @@
     $('#user-name').textContent = settings.preparedBy || 'Add your name';
     $('#user-role').textContent = settings.designation;
     $('#user-role').hidden = !settings.designation;
+    // settings.logo: '' = built-in ICEIL logo, 'none' = text only, otherwise an uploaded image.
+    const builtIn = window.ICEIL_LOGO || {};
+    const custom = settings.logo && settings.logo !== 'none' ? settings.logo : '';
+    const onWhite = settings.logo === 'none' ? '' : custom || builtIn.light || '';
+    const onNavy = settings.logo === 'none' ? '' : custom || builtIn.dark || '';
     const img = $('#brand-logo');
-    img.hidden = !settings.logo;
-    if (settings.logo) img.src = settings.logo; else img.removeAttribute('src');
-    // Uploaded logo replaces the arc + company name in the sidebar.
-    $('#side-logo').innerHTML = settings.logo
-      ? `<img src="${settings.logo}" alt="">`
+    img.hidden = !onWhite;
+    if (onWhite) img.src = onWhite; else img.removeAttribute('src');
+    $('.brand-text').hidden = !!onWhite;
+    // Logo replaces the arc + company name in the sidebar.
+    $('#side-logo').innerHTML = onNavy
+      ? `<img src="${onNavy}" alt="${esc(settings.company)}">`
       : '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M14 27C30 7 90 7 106 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';
-    $('#side-name').hidden = !!settings.logo;
+    $('#side-logo').classList.toggle('custom', !!custom);
+    $('#side-name').hidden = !!onNavy;
+    $('#side-sub').hidden = !!onNavy;
   }
 
   function cellHTML(col, row, sec) {
@@ -872,6 +880,9 @@
     });
 
     $('#logo-clear').addEventListener('click', () => {
+      settings.logo = 'none'; $('#logo-input').value = ''; persistSettings(); renderBranding();
+    });
+    $('#logo-reset').addEventListener('click', () => {
       settings.logo = ''; $('#logo-input').value = ''; persistSettings(); renderBranding();
     });
 
