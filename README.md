@@ -18,7 +18,9 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **Download ▾**: **PDF** (A4 landscape), **Photo (JPG)** for WhatsApp, or **Photo (PNG)**, saved straight to
   your Downloads folder. **Print** opens the browser's print dialog.
 - **⚙ Settings**
-  - Company name, title, tagline, footer, logo, "Prepared by", and the section titles
+  - Your name and designation: printed as a "Prepared by" block on every PDF / photo
+    (also editable from the name menu at the top right).
+  - Company name, title, tagline, footer, logo, and the section titles
     (Completed / Pending / Remarks).
   - Columns: rename any column, and choose whether it shows in Completed, Pending or both.
   - Status options for each table: rename, recolour, add or remove.
@@ -29,6 +31,9 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 
 Reports are saved automatically in the browser's `localStorage`. They stay on this computer and in
 this browser only. Use **Export backup** to move them to another machine, or to keep a copy.
+
+The font is Century Gothic, which comes with Windows and MS Office. On a PC without it, the
+bundled Inter font is used instead.
 
 Everything works offline. The PDF/photo tools (`html2canvas`, `jsPDF`) and the Inter font are in
 `vendor/`. To use it on another computer, copy the whole folder (or the zip), open `index.html`, and

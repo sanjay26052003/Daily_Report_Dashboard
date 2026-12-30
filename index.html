@@ -35,17 +35,19 @@
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
       <symbol id="i-caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2" stroke-width="2.2"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/></symbol>
     </defs>
   </svg>
 
   <!-- ================= Sidebar ================= -->
   <aside class="sidebar no-print">
     <div class="side-brand">
-      <div class="side-logo" id="side-logo">IC</div>
-      <div>
-        <div class="side-name" id="side-name">ICEIL</div>
-        <div class="side-sub">Daily Work Reports</div>
-      </div>
+      <div class="side-logo" id="side-logo"></div>
+      <div class="side-name" id="side-name">ICEIL</div>
+      <div class="side-sub" id="side-sub">Systems Pvt. Ltd.</div>
     </div>
 
     <nav class="side-nav" aria-label="Main">
@@ -55,35 +57,59 @@
       <button class="nav-item" id="help-btn"><svg class="ic"><use href="#i-help"/></svg> Help</button>
     </nav>
 
-    <div class="side-section">
-      <div class="cal-head">
-        <button class="icon-btn ghost" id="cal-prev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
-        <span id="cal-title"></span>
-        <button class="icon-btn ghost" id="cal-next" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
-      </div>
-      <div class="cal-grid" id="cal-grid" role="grid" aria-label="Choose a report date"></div>
-      <div class="cal-legend"><span class="dot"></span> Report saved</div>
+    <div class="side-art" aria-hidden="true">
+      <svg viewBox="0 0 240 420" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sw1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e6be0" stop-opacity="0"/><stop offset=".6" stop-color="#1e6be0" stop-opacity=".55"/><stop offset="1" stop-color="#3b8cff" stop-opacity=".9"/></linearGradient>
+          <linearGradient id="sw2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4aa3ff" stop-opacity=".9"/><stop offset="1" stop-color="#1650b8" stop-opacity=".2"/></linearGradient>
+          <linearGradient id="sw3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b3a85"/><stop offset="1" stop-color="#062456"/></linearGradient>
+        </defs>
+        <path d="M0 150C70 150 150 110 240 40V420H0z" fill="url(#sw1)" opacity=".55"/>
+        <path d="M0 260C90 250 170 190 240 120V420H0z" fill="url(#sw3)" opacity=".9"/>
+        <path d="M0 250C90 240 170 182 240 112" stroke="url(#sw2)" stroke-width="5" fill="none"/>
+        <path d="M0 300C80 285 160 240 240 190V420H0z" fill="#0a2f6e"/>
+        <path d="M0 292C80 278 160 232 240 182" stroke="#5fb0ff" stroke-width="2.5" fill="none" opacity=".85"/>
+        <path d="M0 340C90 330 170 300 240 262V420H0z" fill="#082554"/>
+        <path d="M0 335C90 324 170 294 240 256" stroke="#2f7ae0" stroke-width="3" fill="none" opacity=".7"/>
+      </svg>
     </div>
+    <div class="side-tagline" id="side-tagline">Design • Manufacture • Deliver</div>
   </aside>
 
   <!-- ================= Dashboard view ================= -->
   <div class="main" id="view-dashboard">
     <header class="topbar no-print">
       <div class="date-nav">
-        <button class="icon-btn" id="prev-day" title="Previous day" aria-label="Previous day"><svg class="ic"><use href="#i-left"/></svg></button>
-        <div class="date-title">
-          <div class="date-big" id="date-big"></div>
-          <div class="date-small"><span id="date-weekday"></span> · <span class="save-state" id="save-state">All changes saved</span></div>
+        <div class="datepop" id="datepop">
+          <button class="date-btn" id="date-btn" aria-haspopup="true" aria-expanded="false" aria-controls="date-panel">
+            <svg class="ic cal-ic"><use href="#i-cal"/></svg>
+            <span class="date-big" id="date-big"></span>
+            <svg class="ic sm"><use href="#i-caret"/></svg>
+          </button>
+          <div class="date-panel" id="date-panel" hidden>
+            <div class="dp-top">
+              <button class="icon-btn" id="prev-day" title="Previous day" aria-label="Previous day"><svg class="ic"><use href="#i-left"/></svg></button>
+              <div class="dp-day" id="date-weekday"></div>
+              <button class="icon-btn" id="next-day" title="Next day" aria-label="Next day"><svg class="ic"><use href="#i-right"/></svg></button>
+              <button class="btn" id="today-btn">Today</button>
+            </div>
+            <div class="cal-head">
+              <button class="icon-btn ghost" id="cal-prev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+              <span id="cal-title"></span>
+              <button class="icon-btn ghost" id="cal-next" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+            </div>
+            <div class="cal-grid" id="cal-grid" role="grid" aria-label="Choose a report date"></div>
+            <div class="dp-foot">
+              <span class="cal-legend"><span class="dot"></span> Report saved</span>
+              <label class="date-pick">Go to <input type="date" id="report-date" aria-label="Report date" /></label>
+            </div>
+          </div>
         </div>
-        <button class="icon-btn" id="next-day" title="Next day" aria-label="Next day"><svg class="ic"><use href="#i-right"/></svg></button>
-        <button class="btn" id="today-btn">Today</button>
-        <label class="date-pick" title="Pick a date">
-          <input type="date" id="report-date" aria-label="Report date" />
-        </label>
+        <span class="save-state" id="save-state">All changes saved</span>
       </div>
       <div class="actions">
-        <button class="btn" id="carry-btn" title="Copy pending items from your last report"><svg class="ic"><use href="#i-forward"/></svg> Carry forward</button>
-        <button class="btn" id="copy-text-btn" title="Copy as text for WhatsApp / email"><svg class="ic"><use href="#i-copy"/></svg> Copy text</button>
+        <button class="btn" id="carry-btn" title="Copy pending items from your last report"><svg class="ic"><use href="#i-forward"/></svg> Carry Forward</button>
+        <button class="btn" id="copy-text-btn" title="Copy as text for WhatsApp / email"><svg class="ic"><use href="#i-copy"/></svg> Copy Text</button>
         <button class="btn" id="print-btn" title="Print"><svg class="ic"><use href="#i-print"/></svg> Print</button>
         <div class="menu" id="dl-menu">
           <button class="btn primary" id="dl-btn" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg> Download <svg class="ic sm"><use href="#i-caret"/></svg></button>
@@ -93,17 +119,29 @@
             <button role="menuitem" data-dl="png"><svg class="ic"><use href="#i-image"/></svg><span><b>Photo (PNG)</b><small>Sharpest quality</small></span></button>
           </div>
         </div>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <div class="menu" id="user-menu">
+          <button class="user-btn" id="user-btn" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar"><svg class="ic"><use href="#i-user"/></svg></span>
+            <span class="user-text"><span id="user-name">Your name</span><small id="user-role" hidden></small></span>
+            <svg class="ic sm"><use href="#i-caret"/></svg>
+          </button>
+          <div class="menu-list" role="menu" hidden>
+            <button role="menuitem" data-user="name"><svg class="ic"><use href="#i-user"/></svg><span><b>Name &amp; designation</b><small>Printed on PDF / photo</small></span></button>
+            <button role="menuitem" data-user="settings"><svg class="ic"><use href="#i-gear"/></svg><span><b>Settings</b><small>Columns, statuses, branding</small></span></button>
+            <button role="menuitem" data-user="backup"><svg class="ic"><use href="#i-download"/></svg><span><b>Export backup</b><small>Save all reports to a file</small></span></button>
+          </div>
+        </div>
       </div>
     </header>
 
     <div class="content">
       <!-- KPIs -->
       <section class="kpis no-print" aria-label="Summary">
-        <div class="kpi"><div class="kpi-ic ok"><svg class="ic"><use href="#i-check"/></svg></div><div><div class="kpi-val" id="stat-completed">0</div><div class="kpi-lbl">Completed</div></div></div>
-        <div class="kpi"><div class="kpi-ic warn"><svg class="ic"><use href="#i-clock"/></svg></div><div><div class="kpi-val" id="stat-pending">0</div><div class="kpi-lbl">Pending</div></div></div>
-        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-shape"/></svg></div><div><div class="kpi-val" id="stat-shapes">0</div><div class="kpi-lbl">Shapes</div></div></div>
-        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-file"/></svg></div><div><div class="kpi-val" id="stat-clients">0</div><div class="kpi-lbl">Projects</div></div></div>
-        <div class="kpi kpi-wide"><div class="kpi-ic neutral"><svg class="ic"><use href="#i-users"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Tasks by assigned person</div><div class="chips" id="stat-people"></div></div></div>
+        <div class="kpi k-blue"><svg class="kpi-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C50 70 90 30 140 34S190 52 200 40V80H0z" opacity=".35"/><path d="M40 80C80 60 120 44 160 50S195 58 200 52V80z" opacity=".55"/></svg><div class="kpi-ic"><svg class="ic"><use href="#i-check"/></svg></div><div><div class="kpi-val" id="stat-completed">0</div><div class="kpi-lbl">Completed</div></div></div>
+        <div class="kpi k-green"><svg class="kpi-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C50 70 90 30 140 34S190 52 200 40V80H0z" opacity=".35"/><path d="M40 80C80 60 120 44 160 50S195 58 200 52V80z" opacity=".55"/></svg><div class="kpi-ic"><svg class="ic"><use href="#i-clock"/></svg></div><div><div class="kpi-val" id="stat-pending">0</div><div class="kpi-lbl">Pending</div></div></div>
+        <div class="kpi k-purple"><svg class="kpi-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C50 70 90 30 140 34S190 52 200 40V80H0z" opacity=".35"/><path d="M40 80C80 60 120 44 160 50S195 58 200 52V80z" opacity=".55"/></svg><div class="kpi-ic"><svg class="ic"><use href="#i-shape"/></svg></div><div><div class="kpi-val" id="stat-shapes">0</div><div class="kpi-lbl">Shapes</div></div></div>
+        <div class="kpi k-teal"><svg class="kpi-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C50 70 90 30 140 34S190 52 200 40V80H0z" opacity=".35"/><path d="M40 80C80 60 120 44 160 50S195 58 200 52V80z" opacity=".55"/></svg><div class="kpi-ic"><svg class="ic"><use href="#i-users"/></svg></div><div><div class="kpi-val" id="stat-clients">0</div><div class="kpi-lbl">Clients / Works</div></div></div>
       </section>
 
       <!-- Report -->
@@ -138,37 +176,40 @@
             <div class="tagline" id="tagline">DESIGN • MANUFACTURE • DELIVER</div>
           </header>
           <div class="rule export-only"></div>
+          <div class="prepared export-only" id="prepared-by"></div>
 
-          <section class="block">
+          <section class="block block-completed">
             <h2 class="block-head">
+              <svg class="head-wave" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true"><path d="M260 56C420 10 560 0 700 18S900 44 1000 6V56z" fill="#fff" opacity=".10"/><path d="M380 0C520 40 660 46 800 22S940 0 1000 0z" fill="#fff" opacity=".12"/><path d="M300 56C470 22 620 20 760 34S920 50 1000 30" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/></svg>
               <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9.5 16.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span id="title-completed">Completed Tasks</span>
               <span class="block-count" id="count-completed"></span>
             </h2>
             <table class="grid" id="completed-table"></table>
-            <button class="add-row no-print" data-add="completed"><svg class="ic"><use href="#i-plus"/></svg> Add completed task</button>
+            <button class="add-row no-print" data-add="completed"><svg class="ic"><use href="#i-plus"/></svg> Add Completed Task</button>
           </section>
 
-          <section class="block">
+          <section class="block block-pending">
             <h2 class="block-head">
+              <svg class="head-wave" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true"><path d="M260 56C420 10 560 0 700 18S900 44 1000 6V56z" fill="#fff" opacity=".10"/><path d="M380 0C520 40 660 46 800 22S940 0 1000 0z" fill="#fff" opacity=".12"/><path d="M300 56C470 22 620 20 760 34S920 50 1000 30" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/></svg>
               <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16 8.5V16l5 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span id="title-pending">Pending</span>
               <span class="block-count" id="count-pending"></span>
             </h2>
             <table class="grid" id="pending-table"></table>
-            <button class="add-row no-print" data-add="pending"><svg class="ic"><use href="#i-plus"/></svg> Add pending item</button>
+            <button class="add-row no-print" data-add="pending"><svg class="ic"><use href="#i-plus"/></svg> Add Pending Item</button>
           </section>
 
           <section class="remarks">
             <div class="remarks-label">
               <span class="remarks-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
               <span id="title-remarks">Remarks</span>
+              <button type="button" class="btn primary save-remark no-print" id="save-remark"><svg class="ic"><use href="#i-save"/></svg> Save Remark</button>
             </div>
-            <div class="remarks-text" id="remarks" contenteditable="true" data-placeholder="General remarks for the day…"></div>
+            <div class="remarks-text" id="remarks" contenteditable="true" data-placeholder="Add remarks for the day…"></div>
           </section>
 
           <footer class="report-footer">
-            <span class="prepared" id="prepared-by"></span>
             <span class="footer-motto" id="footer-motto">TOGETHER TOWARDS EXCELLENCE</span>
           </footer>
         </article>
@@ -212,7 +253,7 @@
         </ul>
         <h3>Days</h3>
         <ul>
-          <li>Pick a day from the sidebar calendar (a green dot means a report exists), the arrows, or <b>Today</b>.</li>
+          <li>Click the date at the top left to open the calendar (a green dot means a report exists), step a day with the arrows, or jump to <b>Today</b>.</li>
           <li><b>Carry forward</b> copies unfinished pending items from your last report.</li>
           <li><b>Reports</b> lists every saved day with search.</li>
         </ul>
@@ -243,8 +284,9 @@
             <label>Company name <input name="company" /></label>
             <label>Company subtitle <input name="subtitle" /></label>
             <label>Report title <input name="title" /></label>
-            <label>Prepared by <input name="preparedBy" placeholder="Your name" /></label>
+            <label>Your name (Prepared by) <input name="preparedBy" placeholder="Your name" /></label>
           </div>
+          <label>Designation <input name="designation" placeholder="e.g. Design Engineer" /></label>
           <label>Tagline <input name="tagline" /></label>
           <label>Footer motto <input name="footer" /></label>
           <div class="three">

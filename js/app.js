@@ -22,8 +22,8 @@
   // each column are editable in Settings. `on` = default visibility.
   // `suggest` = offer values already used in earlier reports.
   const COLUMNS = [
-    { key: 'task',     label: 'Project Name',      on: { completed: true,  pending: true },  placeholder: 'Project / client name', locked: true },
-    { key: 'work',     label: 'Task',              on: { completed: true,  pending: true },  cls: 'w-work', placeholder: 'What was done / to do' },
+    { key: 'task',     label: 'Project Name',      on: { completed: true,  pending: true },  cls: 'w-project', placeholder: 'Project / client name', locked: true },
+    { key: 'work',     label: 'Task',              on: { completed: true,  pending: true },  placeholder: 'What was done / to do' },
     { key: 'isplar',   label: 'ISPLAR / DPR No.',  on: { completed: true,  pending: true },  cls: 'w-no2 center', placeholder: '—' },
     { key: 'assigned', label: 'Assigned Person',   on: { completed: true,  pending: true },  cls: 'w-person secondary', placeholder: 'Person', suggest: true },
     { key: 'team',     label: 'Department / Team', on: { completed: true,  pending: true },  cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
@@ -40,6 +40,7 @@
     tagline: 'DESIGN • MANUFACTURE • DELIVER',
     footer: 'TOGETHER TOWARDS EXCELLENCE',
     preparedBy: '',
+    designation: '',
     completedTitle: 'Completed Tasks',
     pendingTitle: 'Pending',
     remarksTitle: 'Remarks',
@@ -59,6 +60,8 @@
   const fmt = (s, o) => fromISO(s).toLocaleDateString('en-GB', o);
   const shiftDate = (s, days) => { const d = fromISO(s); d.setDate(d.getDate() + days); return isoOf(d); };
   const load = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
+  // "SYSTEMS PVT. LTD." -> "Systems Pvt. Ltd." (leaves mixed-case text alone)
+  const niceCase = (t) => (t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s.•\-/(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : t || '');
   const icon = (id) => `<svg class="ic"><use href="#i-${id}"/></svg>`;
 
   function mergeSettings(saved = {}) {
@@ -136,7 +139,7 @@
     $('#date-big').textContent = fmt(currentDate, { day: 'numeric', month: 'long', year: 'numeric' });
     const today = isoOf(new Date());
     const rel = currentDate === today ? 'Today' : currentDate === shiftDate(today, -1) ? 'Yesterday' : fmt(currentDate, { weekday: 'long' });
-    $('#date-weekday').textContent = rel;
+    $('#date-weekday').textContent = `${rel}${rel === fmt(currentDate, { weekday: 'long' }) ? '' : ` · ${fmt(currentDate, { weekday: 'long' })}`}`;
     document.title = `${settings.title} ${dotted(currentDate)}`;
     renderBranding();
     renderTable('completed');
@@ -156,14 +159,24 @@
     $('#title-completed').textContent = settings.completedTitle;
     $('#title-pending').textContent = settings.pendingTitle;
     $('#title-remarks').textContent = settings.remarksTitle;
-    $('#prepared-by').textContent = settings.preparedBy ? `Prepared by: ${settings.preparedBy}` : '';
+    // Name + designation block, printed on the PDF / photo.
+    const pb = $('#prepared-by');
+    pb.hidden = !settings.preparedBy && !settings.designation;
+    pb.innerHTML = `<span class="pb-label">Prepared by</span><b class="pb-name">${esc(settings.preparedBy)}</b>${settings.designation ? `<span class="pb-role">${esc(settings.designation)}</span>` : ''}`;
     $('#side-name').textContent = settings.company;
+    $('#side-sub').textContent = niceCase(settings.subtitle);
+    $('#side-tagline').textContent = niceCase(settings.tagline);
+    $('#user-name').textContent = settings.preparedBy || 'Add your name';
+    $('#user-role').textContent = settings.designation;
+    $('#user-role').hidden = !settings.designation;
     const img = $('#brand-logo');
     img.hidden = !settings.logo;
     if (settings.logo) img.src = settings.logo; else img.removeAttribute('src');
+    // Uploaded logo replaces the arc + company name in the sidebar.
     $('#side-logo').innerHTML = settings.logo
       ? `<img src="${settings.logo}" alt="">`
-      : esc(settings.company.slice(0, 2).toUpperCase());
+      : '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M14 27C30 7 90 7 106 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';
+    $('#side-name').hidden = !!settings.logo;
   }
 
   function cellHTML(col, row, sec) {
@@ -223,15 +236,6 @@
     const keys = done.concat(pend).map((x) => String(x.task || '').trim().toLowerCase()).filter(Boolean);
     $('#stat-clients').textContent = new Set(keys).size;
 
-    const people = {};
-    for (const x of done.concat(pend)) {
-      const name = String(x.assigned || '').trim();
-      if (name) people[name] = (people[name] || 0) + 1;
-    }
-    const entries = Object.entries(people).sort((a, b) => b[1] - a[1]);
-    $('#stat-people').innerHTML = entries.length
-      ? entries.map(([t, n]) => `<span class="chip">${esc(t)}<b>${n}</b></span>`).join('')
-      : `<span class="chip none">Fill in “${esc(colLabel('assigned'))}” to see the split</span>`;
     updateCounts();
   }
 
@@ -526,7 +530,7 @@
       `*${settings.pendingTitle}*`, ...(pend.length ? pend.map((x, i) => line(x, i, 'pending')) : ['No pending items reported']),
     ];
     if (r.remarks.trim()) out.push('', `*${settings.remarksTitle}:* ${r.remarks.trim()}`);
-    if (settings.preparedBy) out.push('', `– ${settings.preparedBy}`);
+    if (settings.preparedBy) out.push('', `– ${[settings.preparedBy, settings.designation].filter(Boolean).join(', ')}`);
     return out.join('\n');
   }
 
@@ -554,11 +558,17 @@
         doc.querySelectorAll('html2canvaspseudoelement').forEach((el) => { if (!el.closest('td, .remarks-text')?.textContent.replace(el.textContent, '').trim()) el.remove(); });
         const rep = doc.getElementById('report');
         rep.style.width = '1120px';
-        // Swap the status drop-downs for static badges so they render cleanly.
+        // Swap each status drop-down for a static badge. html2canvas can't draw the SVG
+        // background icon, so the icon is rebuilt from plain boxes (.si in styles.css).
         doc.querySelectorAll('select.status').forEach((sel) => {
+          const tone = [...sel.classList].find((k) => k.startsWith('tone-')) || 'tone-grey';
           const span = doc.createElement('span');
-          span.className = `status-badge ${[...sel.classList].find((k) => k.startsWith('tone-')) || 'tone-grey'}`;
-          span.textContent = sel.value;
+          span.className = `status-badge ${tone} with-img`;
+          const ico = doc.createElement('i');
+          ico.className = `si si-${tone.slice(5)}`;
+          ico.innerHTML = tone === 'tone-hold' ? '<b></b><b></b>' : '<b></b>';
+          span.append(ico);
+          span.append(sel.value);
           sel.replaceWith(span);
         });
       },
@@ -573,8 +583,22 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  // Ask for name + designation (they're printed on downloads). Returns false if cancelled.
+  function askNameAndRole() {
+    const name = prompt('Your name (printed as “Prepared by” on the PDF / photo):', settings.preparedBy || '');
+    if (name === null) return false;
+    const role = prompt('Your designation (e.g. Design Engineer):', settings.designation || '');
+    if (role === null) return false;
+    settings.preparedBy = name.trim();
+    settings.designation = role.trim();
+    persistSettings();
+    renderBranding();
+    return true;
+  }
+
   async function download(kind) {
     closeMenu();
+    if (!settings.preparedBy) askNameAndRole(); // first download: ask once, carry on either way
     persist();
     document.body.classList.add('busy');
     toast(kind === 'pdf' ? 'Preparing PDF…' : 'Preparing photo…');
@@ -623,15 +647,38 @@
     }
   }
 
-  /* ---------- Download menu ---------- */
-  const menuBtn = $('#dl-btn');
-  const menuList = $('#dl-menu .menu-list');
-  function openMenu() { menuList.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuList.querySelector('button').focus(); }
-  function closeMenu() { menuList.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
-  menuBtn.addEventListener('click', () => (menuList.hidden ? openMenu() : closeMenu()));
-  menuList.addEventListener('click', (e) => { const b = e.target.closest('[data-dl]'); if (b) download(b.dataset.dl); });
-  document.addEventListener('click', (e) => { if (!e.target.closest('#dl-menu')) closeMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuList.hidden) { closeMenu(); menuBtn.focus(); } });
+  /* ---------- Drop-down menus (Download, user, date) ---------- */
+  function makePopup(btn, panel, onOpen) {
+    const open = () => { closeAllPopups(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); onOpen?.(); };
+    const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden ? open() : close(); });
+    popups.push({ btn, panel, close });
+    return { open, close };
+  }
+  const popups = [];
+  function closeAllPopups() { popups.forEach((p) => p.close()); }
+  document.addEventListener('click', (e) => { popups.forEach((p) => { if (!p.panel.contains(e.target) && !p.btn.contains(e.target)) p.close(); }); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const openOne = popups.find((p) => !p.panel.hidden);
+    if (openOne) { openOne.close(); openOne.btn.focus(); }
+  });
+
+  const dlMenu = makePopup($('#dl-btn'), $('#dl-menu .menu-list'), () => $('#dl-menu .menu-list button').focus());
+  const closeMenu = dlMenu.close;
+  $('#dl-menu .menu-list').addEventListener('click', (e) => { const b = e.target.closest('[data-dl]'); if (b) download(b.dataset.dl); });
+
+  const userMenu = makePopup($('#user-btn'), $('#user-menu .menu-list'), () => $('#user-menu .menu-list button').focus());
+  $('#user-menu .menu-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-user]');
+    if (!b) return;
+    userMenu.close();
+    if (b.dataset.user === 'settings') openSettings();
+    if (b.dataset.user === 'backup') $('#export-json').click();
+    if (b.dataset.user === 'name' && askNameAndRole()) toast(settings.preparedBy ? 'Name and designation saved.' : 'Name cleared.');
+  });
+
+  const datePanel = makePopup($('#date-btn'), $('#date-panel'), () => { calMonth = currentDate.slice(0, 7); renderSidebar(); });
 
   let toastTimer;
   function toast(msg) {
@@ -836,11 +883,12 @@
     remarks.addEventListener('input', () => { report().remarks = remarks.innerText.replace(/\n+$/, ''); persistSoon(); });
     remarks.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
 
-    $('#report-date').addEventListener('change', (e) => goTo(e.target.value));
+    $('#report-date').addEventListener('change', (e) => { goTo(e.target.value); datePanel.close(); });
     $('#prev-day').addEventListener('click', () => goTo(shiftDate(currentDate, -1)));
     $('#next-day').addEventListener('click', () => goTo(shiftDate(currentDate, 1)));
     $('#today-btn').addEventListener('click', () => goTo(isoOf(new Date())));
-    $('#cal-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-date]'); if (b) { goTo(b.dataset.date); showView('dashboard'); } });
+    $('#cal-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-date]'); if (b) { goTo(b.dataset.date); datePanel.close(); showView('dashboard'); } });
+    $('#save-remark').addEventListener('click', () => { report().remarks = remarks.innerText.replace(/\n+$/, ''); persist(true); toast('Remarks saved.'); });
     $$('.nav-item[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
     $('#help-btn').addEventListener('click', () => $('#help').showModal());
     $('#reports-search').addEventListener('input', renderReportsView);
