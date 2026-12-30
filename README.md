@@ -10,7 +10,7 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **Rows.** Hover over a row to move it up or down, or to delete it.
 - **Columns.** Both tables use the same layout: Project Name, Task, ISPLAR / DPR No.,
   Assigned Person, Department / Team, Status, Remarks (Shapes is optional). Name columns suggest
-  names you have used before. A new row copies the project, person and team from the row above.
+  names you have used before. New rows start empty.
 - **Dates.** Use ‹ › / Today / the date picker, or the sidebar calendar (a green dot marks days with
   a report). The **Reports** page lists every saved day, with search.
 - **Carry forward pending.** Copies the pending items from your last earlier report into today's.

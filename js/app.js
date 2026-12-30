@@ -391,16 +391,11 @@
 
   function addRow(sec, focus = true) {
     const rows = report()[sec];
-    const prev = rows[rows.length - 1];
-    rows.push({
-      task: prev?.task || '', work: '', isplar: '', remarks: '', shapes: '',
-      team: prev?.team || '',
-      assigned: prev?.assigned || settings.preparedBy || '',
-      status: statusNames(sec)[0] || '',
-    });
+    // New rows start empty (only the first status is pre-selected).
+    rows.push({ task: '', work: '', isplar: '', assigned: '', team: '', shapes: '', remarks: '', status: statusNames(sec)[0] || '' });
     renderTable(sec);
     persistSoon();
-    if (focus) focusCell(sec, rows.length - 1, prev?.task ? (visibleCols(sec)[1]?.key || 'task') : 'task');
+    if (focus) focusCell(sec, rows.length - 1, 'task');
   }
 
   function focusCell(sec, i, field) {
