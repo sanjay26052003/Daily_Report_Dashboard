@@ -1,0 +1,787 @@
+(() => {
+  'use strict';
+
+  /* ================= Config ================= */
+  const LS_REPORTS = 'drd.reports.v1';
+  const LS_SETTINGS = 'drd.settings.v2';
+
+  const COMPLETED_STATUS = ['Completed', 'In Progress', 'Revision', 'On Hold'];
+  const PENDING_STATUS = ['Pending', 'Awaiting Input', 'In Progress', 'On Hold'];
+
+  // Column catalogue. `on` = shown by default; toggle in Settings.
+  // `suggest` = offer names already used in earlier reports.
+  const COLS = {
+    completed: [
+      { key: 'task',     label: 'Task Description',   on: true, placeholder: 'Client – task description' },
+      { key: 'isplar',   label: 'ISPLAR / DPR No.',   on: true, cls: 'w-no2 center', placeholder: '—' },
+      { key: 'assigned', label: 'Assigned Person',    on: true, cls: 'w-person secondary', placeholder: 'Person', suggest: true },
+      { key: 'owner',    label: 'Staff Name',         on: true, cls: 'w-person secondary', placeholder: 'Staff name', suggest: true },
+      { key: 'team',     label: 'Department / Team',  on: true, cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
+      { key: 'shapes',   label: 'Shapes',             on: false, cls: 'w-shapes center', placeholder: '0' },
+      { key: 'status',   label: 'Status',             on: true, cls: 'w-status', type: 'select', options: COMPLETED_STATUS },
+      { key: 'remarks',  label: 'Remarks',            on: true, cls: 'w-remarks secondary' },
+    ],
+    pending: [
+      { key: 'task',     label: 'Task Description',   on: true, placeholder: 'Client – task description' },
+      { key: 'isplar',   label: 'ISPLAR / DPR No.',   on: true, cls: 'w-no2 center', placeholder: '—' },
+      { key: 'assigned', label: 'Assigned Person',    on: true, cls: 'w-person secondary', placeholder: 'Person', suggest: true },
+      { key: 'owner',    label: 'Staff Name',         on: true, cls: 'w-person secondary', placeholder: 'Staff name', suggest: true },
+      { key: 'team',     label: 'Department / Team',  on: false, cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
+      { key: 'status',   label: 'Status',             on: true, cls: 'w-status', type: 'select', options: PENDING_STATUS },
+      { key: 'remarks',  label: 'Remarks',            on: true, cls: 'w-remarks secondary', placeholder: 'What is needed to proceed' },
+    ],
+  };
+
+  const DEFAULT_SETTINGS = {
+    company: 'ICEIL',
+    subtitle: 'SYSTEMS PVT. LTD.',
+    title: 'Daily Report',
+    tagline: 'DESIGN • MANUFACTURE • DELIVER',
+    footer: 'TOGETHER TOWARDS EXCELLENCE',
+    preparedBy: '',
+    logo: '',
+    departments: ['Design', 'Production', 'R&D', 'Coordination'],
+  };
+
+  /* ================= Helpers ================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const slug = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const dotted = (s) => { const [y, m, d] = s.split('-'); return `${d}.${m}.${y}`; };
+  const fmt = (s, o) => fromISO(s).toLocaleDateString('en-GB', o);
+  const shiftDate = (s, days) => { const d = fromISO(s); d.setDate(d.getDate() + days); return isoOf(d); };
+  const load = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
+  const icon = (id) => `<svg class="ic"><use href="#i-${id}"/></svg>`;
+
+  function mergeSettings(saved = {}) {
+    const out = { ...DEFAULT_SETTINGS, ...saved, cols: {} };
+    out.departments = Array.isArray(saved.departments) ? [...saved.departments] : [...DEFAULT_SETTINGS.departments];
+    for (const sec of Object.keys(COLS)) {
+      out.cols[sec] = {};
+      for (const c of COLS[sec]) out.cols[sec][c.key] = saved.cols?.[sec]?.[c.key] ?? c.on;
+    }
+    return out;
+  }
+
+  const blankReport = () => ({ completed: [], pending: [], remarks: '' });
+  const rowIsBlank = (row) => Object.entries(row).every(([k, v]) => k === 'status' || !String(v ?? '').trim());
+  const filled = (rows) => rows.filter((x) => !rowIsBlank(x));
+  const reportIsBlank = (r) => !r || (!filled(r.completed).length && !filled(r.pending).length && !String(r.remarks || '').trim());
+
+  /* ================= State ================= */
+  let reports = load(LS_REPORTS, {});
+  // Carry over settings from the first version if present.
+  let settings = mergeSettings(load(LS_SETTINGS, null) || { ...load('drd.settings.v1', {}), cols: undefined });
+  let currentDate = isoOf(new Date());
+  let calMonth = currentDate.slice(0, 7); // YYYY-MM shown in the sidebar calendar
+
+  const report = () => (reports[currentDate] ||= blankReport());
+  const visibleCols = (sec) => COLS[sec].filter((c) => settings.cols[sec][c.key]);
+
+  /* ================= Persistence ================= */
+  let saveTimer;
+  let dirty = false; // only write when something actually changed
+  function setSaveState(text, cls = '') {
+    const el = $('#save-state');
+    el.textContent = text;
+    el.className = `save-state ${cls}`;
+  }
+  function persist(force = false) {
+    clearTimeout(saveTimer);
+    if (!dirty && !force) { renderStats(); renderSidebar(); return; }
+    dirty = false;
+    const stored = Object.fromEntries(Object.entries(reports).filter(([, r]) => !reportIsBlank(r)));
+    try {
+      localStorage.setItem(LS_REPORTS, JSON.stringify(stored));
+      setSaveState('All changes saved');
+    } catch {
+      setSaveState('Not saved – storage full', 'error');
+    }
+    renderStats();
+    renderSidebar();
+  }
+  function persistSoon() {
+    dirty = true;
+    setSaveState('Saving…', 'saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 350);
+  }
+  const persistSettings = () => localStorage.setItem(LS_SETTINGS, JSON.stringify(settings));
+
+  /* ================= Rendering ================= */
+  function renderAll() {
+    $('#report-date').value = currentDate;
+    $('#report-date-display').textContent = dotted(currentDate);
+    $('#date-big').textContent = fmt(currentDate, { day: 'numeric', month: 'long', year: 'numeric' });
+    const today = isoOf(new Date());
+    const rel = currentDate === today ? 'Today' : currentDate === shiftDate(today, -1) ? 'Yesterday' : fmt(currentDate, { weekday: 'long' });
+    $('#date-weekday').textContent = rel;
+    document.title = `${settings.title} ${dotted(currentDate)}`;
+    renderBranding();
+    renderTable('completed');
+    renderTable('pending');
+    $('#remarks').textContent = report().remarks || '';
+    renderStats();
+    renderSidebar();
+    setSaveState('All changes saved');
+  }
+
+  function renderBranding() {
+    $('#brand-name').textContent = settings.company;
+    $('#brand-sub').textContent = settings.subtitle;
+    $('#report-title').textContent = settings.title;
+    $('#tagline').textContent = settings.tagline;
+    $('#footer-motto').textContent = settings.footer;
+    $('#prepared-by').textContent = settings.preparedBy ? `Prepared by: ${settings.preparedBy}` : '';
+    $('#side-name').textContent = settings.company;
+    const img = $('#brand-logo');
+    img.hidden = !settings.logo;
+    if (settings.logo) img.src = settings.logo; else img.removeAttribute('src');
+    $('#side-logo').innerHTML = settings.logo
+      ? `<img src="${settings.logo}" alt="">`
+      : esc(settings.company.slice(0, 2).toUpperCase());
+  }
+
+  function cellHTML(col, row) {
+    const val = row[col.key] ?? '';
+    if (col.type === 'select') {
+      const cur = val || col.options[0];
+      const opts = col.options.includes(cur) ? col.options : [cur, ...col.options];
+      return `<td class="${col.cls || ''}"><select class="status status-${slug(cur)}" data-field="${col.key}" aria-label="${esc(col.label)}">${
+        opts.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')
+      }</select></td>`;
+    }
+    return `<td class="${col.cls || ''}" contenteditable="true" data-field="${col.key}"${col.suggest ? ' data-suggest="1"' : ''} data-placeholder="${esc(col.placeholder || col.label)}">${esc(val)}</td>`;
+  }
+
+  function renderTable(sec) {
+    const table = $(`#${sec}-table`);
+    const cols = visibleCols(sec);
+    const rows = report()[sec];
+    const head = `<thead><tr><th class="col-no">No.</th>${cols.map((c) => `<th class="${c.cls || ''}">${esc(c.label)}</th>`).join('')}<th class="col-actions no-print"></th></tr></thead>`;
+
+    let body;
+    if (!rows.length) {
+      const msg = sec === 'pending' ? 'No pending items reported' : 'No tasks added yet';
+      body = `<tr class="empty-row"><td class="col-no">—</td><td colspan="${cols.length}">${msg}</td><td class="col-actions no-print"></td></tr>`;
+    } else {
+      body = rows.map((row, i) => `<tr data-i="${i}">
+        <td class="col-no">${i + 1}.</td>
+        ${cols.map((c) => cellHTML(c, row)).join('')}
+        <td class="col-actions no-print"><div class="row-tools">
+          <button class="row-act" data-act="up" title="Move up" aria-label="Move row ${i + 1} up">${icon('up')}</button>
+          <button class="row-act" data-act="down" title="Move down" aria-label="Move row ${i + 1} down">${icon('down')}</button>
+          <button class="row-act del" data-act="del" title="Delete row" aria-label="Delete row ${i + 1}">${icon('trash')}</button>
+        </div></td></tr>`).join('');
+    }
+    table.innerHTML = head + `<tbody>${body}</tbody>`;
+    updateCounts();
+  }
+
+  function updateCounts() {
+    const r = report();
+    const c = filled(r.completed).length, p = filled(r.pending).length;
+    $('#count-completed').textContent = c ? `${c} task${c > 1 ? 's' : ''}` : '';
+    $('#count-pending').textContent = p ? `${p} item${p > 1 ? 's' : ''}` : '';
+  }
+
+  function renderStats() {
+    const r = reports[currentDate] || blankReport();
+    const done = filled(r.completed);
+    const pend = filled(r.pending);
+    $('#stat-completed').textContent = done.length;
+    $('#stat-pending').textContent = pend.length;
+    $('#stat-shapes').textContent = done.reduce((s, x) => s + (parseFloat(x.shapes) || 0), 0);
+
+    // Clients: text before the first dash of the task description.
+    const keys = done.concat(pend).map((x) =>
+      String(x.task || '').split(/\s[–—-]\s/)[0].trim().toLowerCase()).filter(Boolean);
+    $('#stat-clients').textContent = new Set(keys).size;
+
+    const people = {};
+    for (const x of done.concat(pend)) {
+      const name = String(x.assigned || '').trim();
+      if (name) people[name] = (people[name] || 0) + 1;
+    }
+    const entries = Object.entries(people).sort((a, b) => b[1] - a[1]);
+    $('#stat-people').innerHTML = entries.length
+      ? entries.map(([t, n]) => `<span class="chip">${esc(t)}<b>${n}</b></span>`).join('')
+      : '<span class="chip none">Fill in “Assigned Person” to see the split</span>';
+    updateCounts();
+  }
+
+  const savedDates = () => Object.keys(reports).filter((d) => !reportIsBlank(reports[d])).sort().reverse();
+
+  function renderSidebar() {
+    const saved = new Set(savedDates());
+    // Calendar
+    const [y, m] = calMonth.split('-').map(Number);
+    const first = new Date(y, m - 1, 1);
+    $('#cal-title').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const startOffset = (first.getDay() + 6) % 7; // Monday first
+    const start = new Date(y, m - 1, 1 - startOffset);
+    const today = isoOf(new Date());
+    let html = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const iso = isoOf(d);
+      const cls = ['cal-day', d.getMonth() !== m - 1 && 'out', iso === today && 'today', iso === currentDate && 'sel', saved.has(iso) && 'has'].filter(Boolean).join(' ');
+      html += `<button class="${cls}" data-date="${iso}" aria-label="${fmt(iso, { day: 'numeric', month: 'long', year: 'numeric' })}${saved.has(iso) ? ', report saved' : ''}">${d.getDate()}</button>`;
+    }
+    $('#cal-grid').innerHTML = html;
+
+    if (currentView === 'reports') renderReportsView();
+  }
+
+  /* ================= Views (Dashboard / Reports) ================= */
+  let currentView = 'dashboard';
+
+  function showView(view) {
+    currentView = view;
+    $('#view-dashboard').hidden = view !== 'dashboard';
+    $('#view-reports').hidden = view !== 'reports';
+    $$('.nav-item[data-view]').forEach((b) => {
+      const on = b.dataset.view === view;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    hideSuggest();
+    if (view === 'reports') { renderReportsView(); $('#reports-search').focus(); }
+    scrollTo(0, 0);
+  }
+
+  function renderReportsView() {
+    const q = $('#reports-search').value.trim().toLowerCase();
+    const all = savedDates();
+    const rows = all.filter((d) => !q || JSON.stringify(reports[d]).toLowerCase().includes(q));
+    const totDone = all.reduce((s, d) => s + filled(reports[d].completed).length, 0);
+    $('#reports-summary').textContent = `${all.length} report${all.length === 1 ? '' : 's'} · ${totDone} tasks completed in total`;
+
+    const head = `<thead><tr><th>Date</th><th class="num">Completed</th><th class="num">Pending</th><th>Assigned Persons</th><th>Staff</th><th>Tasks</th><th></th></tr></thead>`;
+    if (!rows.length) {
+      $('#reports-table').innerHTML = head + `<tbody><tr><td colspan="7" class="list-empty">${all.length ? 'No reports match your search.' : 'No saved reports yet. Fill in today\'s report on the Dashboard.'}</td></tr></tbody>`;
+      return;
+    }
+    const uniq = (arr) => [...new Set(arr.map((v) => String(v || '').trim()).filter(Boolean))];
+    $('#reports-table').innerHTML = head + '<tbody>' + rows.map((d) => {
+      const r = reports[d];
+      const done = filled(r.completed), pend = filled(r.pending);
+      const items = done.concat(pend);
+      const tasks = items.map((x) => x.task).filter(Boolean);
+      return `<tr data-date="${d}" tabindex="0">
+        <td><div class="l-date">${fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })}</div><div class="l-sub">${fmt(d, { weekday: 'long' })}</div></td>
+        <td class="num"><span class="pill ok">${done.length}</span></td>
+        <td class="num"><span class="pill ${pend.length ? 'warn' : 'muted'}">${pend.length}</span></td>
+        <td>${esc(uniq(items.map((x) => x.assigned)).join(', ')) || '<span class="l-sub">—</span>'}</td>
+        <td>${esc(uniq(items.map((x) => x.owner)).join(', ')) || '<span class="l-sub">—</span>'}</td>
+        <td class="l-tasks">${esc(tasks.slice(0, 2).join(' · '))}${tasks.length > 2 ? ` <span class="l-sub">+${tasks.length - 2} more</span>` : ''}</td>
+        <td class="num"><button class="btn small-btn" data-open="${d}">${icon('open')} Open</button></td>
+      </tr>`;
+    }).join('') + '</tbody>';
+  }
+
+  /* ================= Name suggestions ================= */
+  const suggestBox = $('#suggest');
+  let suggestFor = null, suggestIdx = -1;
+
+  const splitTeam = (v) => String(v || '').split('/').map((t) => t.trim()).filter(Boolean);
+
+  function knownValues(field) {
+    if (field === 'team') {
+      // Departments from Settings first (in your order), then any others used before.
+      const list = [...settings.departments];
+      const have = new Set(list.map((d) => d.toLowerCase()));
+      for (const r of Object.values(reports)) {
+        for (const row of [...r.completed, ...r.pending]) {
+          for (const t of splitTeam(row.team)) if (!have.has(t.toLowerCase())) { have.add(t.toLowerCase()); list.push(t); }
+        }
+      }
+      return list;
+    }
+    const counts = {};
+    for (const r of Object.values(reports)) {
+      for (const row of [...r.completed, ...r.pending]) {
+        const v = String(row[field] || '').trim();
+        if (v) counts[v] = (counts[v] || 0) + 1;
+      }
+    }
+    if (field === 'assigned' && settings.preparedBy) counts[settings.preparedBy] = (counts[settings.preparedBy] || 0) + 1;
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([v]) => v);
+  }
+
+  // For Department / Team, suggestions apply to the part after the last "/",
+  // so "Design / Prod" offers "Production" and keeps "Design / ".
+  function suggestQuery(el) {
+    const text = el.innerText;
+    if (el.dataset.field !== 'team') return { prefix: '', q: text.trim().toLowerCase() };
+    const cut = text.lastIndexOf('/');
+    return cut < 0
+      ? { prefix: '', q: text.trim().toLowerCase() }
+      : { prefix: `${text.slice(0, cut).trim()} / `, q: text.slice(cut + 1).trim().toLowerCase() };
+  }
+
+  function showSuggest(el) {
+    const { q } = suggestQuery(el);
+    const used = el.dataset.field === 'team' ? new Set(splitTeam(el.innerText).map((t) => t.toLowerCase())) : new Set();
+    const items = knownValues(el.dataset.field)
+      .filter((v) => v.toLowerCase().includes(q) && v.toLowerCase() !== q && !used.has(v.toLowerCase()))
+      .slice(0, el.dataset.field === 'team' ? 20 : 8);
+    if (!items.length) return hideSuggest();
+    suggestFor = el; suggestIdx = -1;
+    suggestBox.innerHTML = items.map((v) => `<li role="option">${esc(v)}</li>`).join('');
+    const rc = el.getBoundingClientRect();
+    suggestBox.style.left = `${rc.left + scrollX}px`;
+    suggestBox.style.top = `${rc.bottom + scrollY + 2}px`;
+    suggestBox.style.minWidth = `${Math.max(rc.width, 160)}px`;
+    suggestBox.hidden = false;
+  }
+  function hideSuggest() { suggestBox.hidden = true; suggestFor = null; suggestIdx = -1; }
+  function pickSuggest(value) {
+    const el = suggestFor;
+    if (!el) return;
+    el.textContent = suggestQuery(el).prefix + value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    hideSuggest();
+    placeCaretEnd(el);
+  }
+  suggestBox.addEventListener('mousedown', (e) => {
+    const li = e.target.closest('li');
+    if (!li) return;
+    e.preventDefault();
+    pickSuggest(li.textContent);
+  });
+
+  /* ================= Table editing ================= */
+  function placeCaretEnd(el) {
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+  }
+
+  function addRow(sec, focus = true) {
+    const rows = report()[sec];
+    const prev = rows[rows.length - 1];
+    rows.push({
+      task: '', isplar: '', remarks: '', shapes: '',
+      team: prev?.team || '',
+      owner: '',
+      assigned: prev?.assigned || settings.preparedBy || '',
+      status: sec === 'completed' ? COMPLETED_STATUS[0] : PENDING_STATUS[0],
+    });
+    renderTable(sec);
+    persistSoon();
+    if (focus) focusCell(sec, rows.length - 1, visibleCols(sec)[0]?.key);
+  }
+
+  function focusCell(sec, i, field) {
+    const el = $(`#${sec}-table tr[data-i="${i}"] [data-field="${field}"]`);
+    if (!el) return;
+    if (el.isContentEditable) placeCaretEnd(el); else el.focus();
+  }
+
+  function wireTable(sec) {
+    const table = $(`#${sec}-table`);
+    const rowOf = (el) => Number(el.closest('tr')?.dataset.i);
+
+    table.addEventListener('input', (e) => {
+      const el = e.target.closest('[contenteditable][data-field]');
+      if (!el) return;
+      report()[sec][rowOf(el)][el.dataset.field] = el.innerText.replace(/\n+$/, '');
+      persistSoon();
+      if (el.dataset.suggest) showSuggest(el);
+    });
+
+    table.addEventListener('focusin', (e) => {
+      const el = e.target.closest('[data-suggest]');
+      if (el) showSuggest(el); else hideSuggest();
+    });
+    table.addEventListener('focusout', () => setTimeout(() => {
+      if (!document.activeElement?.closest?.('[data-suggest]')) hideSuggest();
+    }, 0));
+
+    table.addEventListener('change', (e) => {
+      const el = e.target.closest('select[data-field]');
+      if (!el) return;
+      report()[sec][rowOf(el)][el.dataset.field] = el.value;
+      el.className = `status status-${slug(el.value)}`;
+      persistSoon();
+    });
+
+    table.addEventListener('keydown', (e) => {
+      const el = e.target.closest('[contenteditable][data-field]');
+      if (!el) return;
+
+      // Suggestion navigation
+      if (!suggestBox.hidden && suggestFor === el) {
+        const lis = $$('li', suggestBox);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          suggestIdx = (suggestIdx + (e.key === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
+          lis.forEach((li, k) => li.classList.toggle('active', k === suggestIdx));
+          return;
+        }
+        if (e.key === 'Enter' && suggestIdx >= 0) { e.preventDefault(); pickSuggest(lis[suggestIdx].textContent); return; }
+        if (e.key === 'Escape') { hideSuggest(); return; }
+      }
+
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      e.preventDefault();
+      hideSuggest();
+      const i = rowOf(el);
+      const rows = report()[sec];
+      if (i === rows.length - 1) {
+        if (rowIsBlank(rows[i])) return;
+        addRow(sec, false);
+      }
+      focusCell(sec, i + 1, el.dataset.field);
+    });
+
+    table.addEventListener('paste', (e) => {
+      if (!e.target.closest('[contenteditable]')) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    });
+
+    table.addEventListener('click', (e) => {
+      const btn = e.target.closest('.row-act');
+      if (!btn) return;
+      const i = rowOf(btn);
+      const rows = report()[sec];
+      const act = btn.dataset.act;
+      if (act === 'del') {
+        if (!rowIsBlank(rows[i]) && !confirm('Delete this row?')) return;
+        rows.splice(i, 1);
+      } else {
+        const j = act === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= rows.length) return;
+        [rows[i], rows[j]] = [rows[j], rows[i]];
+      }
+      renderTable(sec);
+      persistSoon();
+    });
+  }
+
+  /* ================= Actions ================= */
+  function goTo(date) {
+    if (!date) return;
+    persist();
+    currentDate = date;
+    calMonth = date.slice(0, 7);
+    renderAll();
+  }
+
+  function carryForward() {
+    const src = savedDates().filter((d) => d < currentDate).find((d) => filled(reports[d].pending).length);
+    if (!src) { toast('No earlier report has pending items.'); return; }
+    const dest = report().pending;
+    const existing = new Set(dest.map((x) => String(x.task).trim().toLowerCase()));
+    const fresh = filled(reports[src].pending).filter((x) => !existing.has(String(x.task).trim().toLowerCase()));
+    dest.push(...fresh.map((x) => ({ ...x })));
+    renderTable('pending');
+    persist(true);
+    toast(fresh.length ? `Added ${fresh.length} pending item(s) from ${dotted(src)}.` : 'Those pending items are already here.');
+  }
+
+  function asText() {
+    const r = report();
+    const done = filled(r.completed), pend = filled(r.pending);
+    const line = (x, i, sec) => {
+      const on = settings.cols[sec];
+      const bits = [x.task];
+      if (on.isplar && x.isplar) bits.push(`ISPLAR/DPR ${x.isplar}`);
+      if (on.assigned && x.assigned) bits.push(`Assigned: ${x.assigned}`);
+      if (on.owner && x.owner) bits.push(`Staff: ${x.owner}`);
+      if (on.team && x.team) bits.push(x.team);
+      if (on.shapes && x.shapes) bits.push(`${x.shapes} shape(s)`);
+      if (on.status && x.status) bits.push(x.status);
+      if (on.remarks && x.remarks) bits.push(x.remarks);
+      return `${i + 1}. ${bits.filter(Boolean).join(' – ')}`;
+    };
+    const out = [
+      `*${settings.company} – ${settings.title} – ${dotted(currentDate)}*`, '',
+      '*Completed Tasks*', ...(done.length ? done.map((x, i) => line(x, i, 'completed')) : ['—']), '',
+      '*Pending*', ...(pend.length ? pend.map((x, i) => line(x, i, 'pending')) : ['No pending items reported']),
+    ];
+    if (r.remarks.trim()) out.push('', `*Remarks:* ${r.remarks.trim()}`);
+    if (settings.preparedBy) out.push('', `– ${settings.preparedBy}`);
+    return out.join('\n');
+  }
+
+  async function copyText() {
+    const text = asText();
+    try { await navigator.clipboard.writeText(text); toast('Report copied as text.'); }
+    catch { prompt('Copy the report text:', text); }
+  }
+
+  /* ---------- Downloads: PDF / JPG / PNG ---------- */
+  async function renderCanvas() {
+    if (typeof html2canvas !== 'function') throw new Error('offline');
+    document.activeElement?.blur();
+    hideSuggest();
+    await document.fonts?.ready;
+    return html2canvas($('#report'), {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      windowWidth: 1400,
+      logging: false,
+      onclone: (doc) => {
+        doc.body.classList.add('capture');
+        doc.querySelectorAll('[data-placeholder]').forEach((el) => el.removeAttribute('data-placeholder'));
+        const rep = doc.getElementById('report');
+        rep.style.width = '1120px';
+        // Swap the status drop-downs for static badges so they render cleanly.
+        doc.querySelectorAll('select.status').forEach((sel) => {
+          const span = doc.createElement('span');
+          span.className = `status-badge status-${slug(sel.value)}`;
+          span.textContent = sel.value;
+          sel.replaceWith(span);
+        });
+      },
+    });
+  }
+
+  const fileBase = () => `${slug(settings.company) || 'daily'}-daily-report-${dotted(currentDate)}`;
+
+  function triggerDownload(href, name) {
+    const a = document.createElement('a');
+    a.href = href; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function download(kind) {
+    closeMenu();
+    persist();
+    document.body.classList.add('busy');
+    toast(kind === 'pdf' ? 'Preparing PDF…' : 'Preparing photo…');
+    try {
+      const canvas = await renderCanvas();
+      if (kind === 'png') {
+        triggerDownload(canvas.toDataURL('image/png'), `${fileBase()}.png`);
+      } else if (kind === 'jpg') {
+        triggerDownload(canvas.toDataURL('image/jpeg', 0.95), `${fileBase()}.jpg`);
+      } else {
+        if (!window.jspdf?.jsPDF) throw new Error('offline');
+        const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+        const pageW = 297, pageH = 210, margin = 8;
+        const maxW = pageW - margin * 2, maxH = pageH - margin * 2;
+        const imgHAtFullW = (canvas.height * maxW) / canvas.width;
+
+        if (imgHAtFullW <= maxH * 1.3) {
+          // Fits on one page (shrinking slightly if needed).
+          const scale = Math.min(1, maxH / imgHAtFullW);
+          const w = maxW * scale, h = imgHAtFullW * scale;
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (pageW - w) / 2, margin, w, h);
+        } else {
+          // Long report: slice across pages.
+          const pxPerPage = Math.floor((maxH * canvas.width) / maxW);
+          for (let y = 0, page = 0; y < canvas.height; y += pxPerPage, page++) {
+            const slice = document.createElement('canvas');
+            slice.width = canvas.width;
+            slice.height = Math.min(pxPerPage, canvas.height - y);
+            const ctx = slice.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, slice.width, slice.height);
+            ctx.drawImage(canvas, 0, -y);
+            if (page) pdf.addPage();
+            pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, maxW, (slice.height * maxW) / slice.width);
+          }
+        }
+        pdf.save(`${fileBase()}.pdf`);
+      }
+      toast('Downloaded.');
+    } catch (e) {
+      toast(e.message === 'offline'
+        ? 'Downloads need an internet connection to load. Use Print instead.'
+        : 'Could not create the file. Try Print instead.');
+      console.error(e);
+    } finally {
+      document.body.classList.remove('busy');
+    }
+  }
+
+  /* ---------- Download menu ---------- */
+  const menuBtn = $('#dl-btn');
+  const menuList = $('#dl-menu .menu-list');
+  function openMenu() { menuList.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuList.querySelector('button').focus(); }
+  function closeMenu() { menuList.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+  menuBtn.addEventListener('click', () => (menuList.hidden ? openMenu() : closeMenu()));
+  menuList.addEventListener('click', (e) => { const b = e.target.closest('[data-dl]'); if (b) download(b.dataset.dl); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#dl-menu')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuList.hidden) { closeMenu(); menuBtn.focus(); } });
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  /* ================= Settings ================= */
+  function openSettings() {
+    const f = $('#settings-form');
+    for (const k of Object.keys(DEFAULT_SETTINGS)) if (f.elements[k]) f.elements[k].value = settings[k];
+    for (const sec of Object.keys(COLS)) {
+      $(`#cols-${sec}`).innerHTML = COLS[sec].map((c) =>
+        `<label><input type="checkbox" data-sec="${sec}" data-col="${c.key}"${settings.cols[sec][c.key] ? ' checked' : ''}${c.key === 'task' ? ' disabled' : ''}> ${esc(c.label)}</label>`
+      ).join('');
+    }
+    renderDepartments();
+    $('#settings').showModal();
+  }
+
+  function renderDepartments() {
+    $('#dept-list').innerHTML = settings.departments.length
+      ? settings.departments.map((d, i) =>
+          `<span class="tag">${esc(d)}<button type="button" data-del-dept="${i}" aria-label="Remove ${esc(d)}">✕</button></span>`).join('')
+      : '<span class="muted">No departments yet. Add one below.</span>';
+  }
+
+  function addDepartments() {
+    const input = $('#dept-input');
+    // Allow adding several at once: "Purchase, Accounts, Installation"
+    const names = input.value.split(/[,\n]/).map((v) => v.trim()).filter(Boolean);
+    if (!names.length) return;
+    const have = new Set(settings.departments.map((d) => d.toLowerCase()));
+    const fresh = names.filter((n) => !have.has(n.toLowerCase()) && have.add(n.toLowerCase()));
+    if (!fresh.length) { toast('Already in the list.'); return; }
+    settings.departments.push(...fresh);
+    persistSettings();
+    renderDepartments();
+    input.value = '';
+    input.focus();
+  }
+
+  function wireSettings() {
+    $('#settings-form').addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.type === 'checkbox' && el.dataset.sec) {
+        settings.cols[el.dataset.sec][el.dataset.col] = el.checked;
+        renderTable(el.dataset.sec);
+      } else if (el.name && el.name in DEFAULT_SETTINGS) {
+        settings[el.name] = el.value;
+        renderBranding();
+        document.title = `${settings.title} ${dotted(currentDate)}`;
+      } else return;
+      persistSettings();
+    });
+
+    $('#logo-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) { toast('Please use a logo under 1.5 MB.'); return; }
+      const rd = new FileReader();
+      rd.onload = () => { settings.logo = rd.result; persistSettings(); renderBranding(); };
+      rd.readAsDataURL(file);
+    });
+    $('#dept-add').addEventListener('click', addDepartments);
+    $('#dept-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDepartments(); } });
+    $('#dept-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-del-dept]');
+      if (!b) return;
+      settings.departments.splice(Number(b.dataset.delDept), 1);
+      persistSettings();
+      renderDepartments();
+    });
+
+    $('#logo-clear').addEventListener('click', () => {
+      settings.logo = ''; $('#logo-input').value = ''; persistSettings(); renderBranding();
+    });
+
+    $('#export-json').addEventListener('click', () => {
+      persist();
+      const blob = new Blob([JSON.stringify({ version: 2, settings, reports: load(LS_REPORTS, {}) }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `daily-reports-backup-${currentDate}.json`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    $('#import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const data = JSON.parse(rd.result);
+          if (!data.reports || typeof data.reports !== 'object') throw new Error('bad file');
+          if (!confirm(`Import ${Object.keys(data.reports).length} report(s)? Reports on the same dates will be replaced.`)) return;
+          for (const [d, r] of Object.entries(data.reports)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+            reports[d] = { completed: Array.isArray(r.completed) ? r.completed : [], pending: Array.isArray(r.pending) ? r.pending : [], remarks: String(r.remarks || '') };
+          }
+          if (data.settings) { settings = mergeSettings(data.settings); persistSettings(); }
+          persist(true);
+          renderAll();
+          toast('Backup imported.');
+        } catch {
+          toast('That file is not a valid backup.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      rd.readAsText(file);
+    });
+
+    $('#clear-day').addEventListener('click', () => {
+      if (!confirm(`Clear everything on ${dotted(currentDate)}?`)) return;
+      reports[currentDate] = blankReport();
+      persist(true);
+      renderAll();
+    });
+  }
+
+  /* ================= Boot ================= */
+  function init() {
+    wireTable('completed');
+    wireTable('pending');
+    wireSettings();
+
+    $$('[data-add]').forEach((b) => b.addEventListener('click', () => addRow(b.dataset.add)));
+
+    const remarks = $('#remarks');
+    remarks.addEventListener('input', () => { report().remarks = remarks.innerText.replace(/\n+$/, ''); persistSoon(); });
+    remarks.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+
+    $('#report-date').addEventListener('change', (e) => goTo(e.target.value));
+    $('#prev-day').addEventListener('click', () => goTo(shiftDate(currentDate, -1)));
+    $('#next-day').addEventListener('click', () => goTo(shiftDate(currentDate, 1)));
+    $('#today-btn').addEventListener('click', () => goTo(isoOf(new Date())));
+    $('#cal-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-date]'); if (b) { goTo(b.dataset.date); showView('dashboard'); } });
+    $$('.nav-item[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+    $('#help-btn').addEventListener('click', () => $('#help').showModal());
+    $('#reports-search').addEventListener('input', renderReportsView);
+    const openFromList = (e) => {
+      const tr = e.target.closest('tr[data-date]');
+      if (!tr) return;
+      goTo(tr.dataset.date);
+      showView('dashboard');
+    };
+    $('#reports-table').addEventListener('click', openFromList);
+    $('#reports-table').addEventListener('keydown', (e) => { if (e.key === 'Enter') openFromList(e); });
+    const moveMonth = (n) => { const [y, m] = calMonth.split('-').map(Number); calMonth = isoOf(new Date(y, m - 1 + n, 1)).slice(0, 7); renderSidebar(); };
+    $('#cal-prev').addEventListener('click', () => moveMonth(-1));
+    $('#cal-next').addEventListener('click', () => moveMonth(1));
+
+    $('#carry-btn').addEventListener('click', carryForward);
+    $('#copy-text-btn').addEventListener('click', copyText);
+    $('#print-btn').addEventListener('click', () => { persist(); window.print(); });
+    $('#settings-btn').addEventListener('click', openSettings);
+
+    window.addEventListener('resize', hideSuggest);
+    window.addEventListener('beforeunload', () => persist());
+    window.addEventListener('storage', (e) => {
+      if (e.key === LS_REPORTS) { reports = load(LS_REPORTS, {}); renderAll(); }
+      if (e.key === LS_SETTINGS) { settings = mergeSettings(load(LS_SETTINGS, {})); renderAll(); }
+    });
+
+    renderAll();
+  }
+
+  init();
+})();

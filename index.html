@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Work Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+      <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><circle cx="17" cy="7" r="3.5"/><path d="M7 14l4 7H3z"/><rect x="13.5" y="13.5" width="7" height="7" rx="3.5"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 010 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></symbol>
+      <symbol id="i-forward" viewBox="0 0 24 24"><path d="M4 12h13M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></symbol>
+      <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></symbol>
+      <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= Sidebar ================= -->
+  <aside class="sidebar no-print">
+    <div class="side-brand">
+      <div class="side-logo" id="side-logo">IC</div>
+      <div>
+        <div class="side-name" id="side-name">ICEIL</div>
+        <div class="side-sub">Daily Work Reports</div>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Main">
+      <button class="nav-item active" data-view="dashboard"><svg class="ic"><use href="#i-home"/></svg> Dashboard</button>
+      <button class="nav-item" data-view="reports"><svg class="ic"><use href="#i-bars"/></svg> Reports</button>
+      <button class="nav-item" id="settings-btn"><svg class="ic"><use href="#i-gear"/></svg> Settings</button>
+      <button class="nav-item" id="help-btn"><svg class="ic"><use href="#i-help"/></svg> Help</button>
+    </nav>
+
+    <div class="side-section">
+      <div class="cal-head">
+        <button class="icon-btn ghost" id="cal-prev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+        <span id="cal-title"></span>
+        <button class="icon-btn ghost" id="cal-next" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="cal-grid" id="cal-grid" role="grid" aria-label="Choose a report date"></div>
+      <div class="cal-legend"><span class="dot"></span> Report saved</div>
+    </div>
+  </aside>
+
+  <!-- ================= Dashboard view ================= -->
+  <div class="main" id="view-dashboard">
+    <header class="topbar no-print">
+      <div class="date-nav">
+        <button class="icon-btn" id="prev-day" title="Previous day" aria-label="Previous day"><svg class="ic"><use href="#i-left"/></svg></button>
+        <div class="date-title">
+          <div class="date-big" id="date-big"></div>
+          <div class="date-small"><span id="date-weekday"></span> · <span class="save-state" id="save-state">All changes saved</span></div>
+        </div>
+        <button class="icon-btn" id="next-day" title="Next day" aria-label="Next day"><svg class="ic"><use href="#i-right"/></svg></button>
+        <button class="btn" id="today-btn">Today</button>
+        <label class="date-pick" title="Pick a date">
+          <input type="date" id="report-date" aria-label="Report date" />
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="carry-btn" title="Copy pending items from your last report"><svg class="ic"><use href="#i-forward"/></svg> Carry forward</button>
+        <button class="btn" id="copy-text-btn" title="Copy as text for WhatsApp / email"><svg class="ic"><use href="#i-copy"/></svg> Copy text</button>
+        <button class="btn" id="print-btn" title="Print"><svg class="ic"><use href="#i-print"/></svg> Print</button>
+        <div class="menu" id="dl-menu">
+          <button class="btn primary" id="dl-btn" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg> Download <svg class="ic sm"><use href="#i-caret"/></svg></button>
+          <div class="menu-list" role="menu" hidden>
+            <button role="menuitem" data-dl="pdf"><svg class="ic"><use href="#i-file"/></svg><span><b>PDF document</b><small>A4 landscape</small></span></button>
+            <button role="menuitem" data-dl="jpg"><svg class="ic"><use href="#i-image"/></svg><span><b>Photo (JPG)</b><small>Best for WhatsApp</small></span></button>
+            <button role="menuitem" data-dl="png"><svg class="ic"><use href="#i-image"/></svg><span><b>Photo (PNG)</b><small>Sharpest quality</small></span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- KPIs -->
+      <section class="kpis no-print" aria-label="Summary">
+        <div class="kpi"><div class="kpi-ic ok"><svg class="ic"><use href="#i-check"/></svg></div><div><div class="kpi-val" id="stat-completed">0</div><div class="kpi-lbl">Completed</div></div></div>
+        <div class="kpi"><div class="kpi-ic warn"><svg class="ic"><use href="#i-clock"/></svg></div><div><div class="kpi-val" id="stat-pending">0</div><div class="kpi-lbl">Pending</div></div></div>
+        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-shape"/></svg></div><div><div class="kpi-val" id="stat-shapes">0</div><div class="kpi-lbl">Shapes</div></div></div>
+        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-file"/></svg></div><div><div class="kpi-val" id="stat-clients">0</div><div class="kpi-lbl">Clients</div></div></div>
+        <div class="kpi kpi-wide"><div class="kpi-ic neutral"><svg class="ic"><use href="#i-users"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Tasks by assigned person</div><div class="chips" id="stat-people"></div></div></div>
+      </section>
+
+      <!-- Report -->
+      <section class="sheet-card">
+        <article class="report" id="report">
+          <header class="report-header export-only">
+            <div class="brand">
+              <img id="brand-logo" alt="" hidden />
+              <div class="brand-text">
+                <div class="brand-name" id="brand-name">ICEIL</div>
+                <div class="brand-sub" id="brand-sub">SYSTEMS PVT. LTD.</div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="title-block">
+              <svg class="cal-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="6" y="12" width="52" height="46" rx="8" fill="none" stroke="currentColor" stroke-width="5"/>
+                <line x1="6" y1="26" x2="58" y2="26" stroke="currentColor" stroke-width="5"/>
+                <line x1="20" y1="5" x2="20" y2="17" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <line x1="44" y1="5" x2="44" y2="17" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <g fill="currentColor">
+                  <rect x="15" y="33" width="8" height="7" rx="1.5"/><rect x="28" y="33" width="8" height="7" rx="1.5"/><rect x="41" y="33" width="8" height="7" rx="1.5"/>
+                  <rect x="15" y="45" width="8" height="7" rx="1.5"/><rect x="28" y="45" width="8" height="7" rx="1.5"/><rect x="41" y="45" width="8" height="7" rx="1.5"/>
+                </g>
+              </svg>
+              <div>
+                <h1 class="report-title" id="report-title">Daily Report</h1>
+                <div class="report-date" id="report-date-display"></div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="tagline" id="tagline">DESIGN • MANUFACTURE • DELIVER</div>
+          </header>
+          <div class="rule export-only"></div>
+
+          <section class="block">
+            <h2 class="block-head">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9.5 16.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Completed Tasks
+              <span class="block-count" id="count-completed"></span>
+            </h2>
+            <table class="grid" id="completed-table"></table>
+            <button class="add-row no-print" data-add="completed"><svg class="ic"><use href="#i-plus"/></svg> Add completed task</button>
+          </section>
+
+          <section class="block">
+            <h2 class="block-head">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16 8.5V16l5 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Pending
+              <span class="block-count" id="count-pending"></span>
+            </h2>
+            <table class="grid" id="pending-table"></table>
+            <button class="add-row no-print" data-add="pending"><svg class="ic"><use href="#i-plus"/></svg> Add pending item</button>
+          </section>
+
+          <section class="remarks">
+            <div class="remarks-label">
+              <span class="remarks-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+              Remarks
+            </div>
+            <div class="remarks-text" id="remarks" contenteditable="true" data-placeholder="General remarks for the day…"></div>
+          </section>
+
+          <footer class="report-footer">
+            <span class="prepared" id="prepared-by"></span>
+            <span class="footer-motto" id="footer-motto">TOGETHER TOWARDS EXCELLENCE</span>
+          </footer>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= Reports view ================= -->
+  <div class="main" id="view-reports" hidden>
+    <header class="topbar no-print">
+      <div class="date-title">
+        <div class="date-big">All Reports</div>
+        <div class="date-small" id="reports-summary"></div>
+      </div>
+      <div class="actions">
+        <input type="search" class="search" id="reports-search" placeholder="Search task, person, ISPLAR / DPR…" aria-label="Search reports" />
+      </div>
+    </header>
+    <div class="content">
+      <section class="sheet-card">
+        <table class="list" id="reports-table"></table>
+      </section>
+    </div>
+  </div>
+
+  <!-- Help -->
+  <dialog id="help" class="settings">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2>Help</h2>
+        <button class="icon-btn ghost-dark" value="close" aria-label="Close">✕</button>
+      </div>
+      <div class="dlg-body help-body">
+        <h3>Filling the report</h3>
+        <ul>
+          <li>Click any cell in the report and type. Changes save automatically.</li>
+          <li><kbd>Enter</kbd> moves to the next row (and adds a new row at the end). <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li>
+          <li>In <b>Assigned Person</b>, <b>Staff Name</b> and <b>Department</b>, names you used before are suggested. Use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd>, or click.</li>
+          <li>Hover over a row to move it up/down or delete it.</li>
+          <li>Click a <b>Status</b> badge to change it.</li>
+        </ul>
+        <h3>Days</h3>
+        <ul>
+          <li>Pick a day from the sidebar calendar (a green dot means a report exists), the arrows, or <b>Today</b>.</li>
+          <li><b>Carry forward</b> copies unfinished pending items from your last report.</li>
+          <li><b>Reports</b> lists every saved day with search.</li>
+        </ul>
+        <h3>Sharing</h3>
+        <ul>
+          <li><b>Download</b> → PDF, Photo (JPG) or Photo (PNG). <b>Copy text</b> gives a WhatsApp-ready message.</li>
+          <li>Reports are stored in this browser. Use <b>Settings → Export backup</b> to keep a copy.</li>
+        </ul>
+      </div>
+      <div class="dlg-foot"><button class="btn primary" value="close">Got it</button></div>
+    </form>
+  </dialog>
+
+  <!-- Name suggestions popup -->
+  <ul class="suggest no-print" id="suggest" role="listbox" hidden></ul>
+
+  <!-- ================= Settings ================= -->
+  <dialog id="settings" class="settings">
+    <form method="dialog" id="settings-form">
+      <div class="dlg-head">
+        <h2>Settings</h2>
+        <button class="icon-btn ghost-dark" value="close" aria-label="Close">✕</button>
+      </div>
+      <div class="dlg-body">
+        <fieldset>
+          <legend>Branding</legend>
+          <div class="two">
+            <label>Company name <input name="company" /></label>
+            <label>Company subtitle <input name="subtitle" /></label>
+            <label>Report title <input name="title" /></label>
+            <label>Prepared by <input name="preparedBy" placeholder="Your name" /></label>
+          </div>
+          <label>Tagline <input name="tagline" /></label>
+          <label>Footer motto <input name="footer" /></label>
+          <div class="logo-row">
+            <label class="btn file-btn">Upload logo<input type="file" id="logo-input" accept="image/*" hidden /></label>
+            <button type="button" class="btn" id="logo-clear">Remove logo</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Departments / Teams</legend>
+          <div class="tags" id="dept-list"></div>
+          <div class="add-line">
+            <input id="dept-input" placeholder="New department, e.g. Installation (use commas to add several)" aria-label="New department" />
+            <button type="button" class="btn primary" id="dept-add">Add</button>
+          </div>
+          <p class="muted">These appear as choices when you click a Department / Team cell. Type “ / ” to pick a second one.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Completed table columns</legend>
+          <div class="checks" id="cols-completed"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Pending table columns</legend>
+          <div class="checks" id="cols-pending"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Data</legend>
+          <div class="logo-row">
+            <button type="button" class="btn" id="export-json">Export backup</button>
+            <label class="btn file-btn">Import backup<input type="file" id="import-json" accept="application/json" hidden /></label>
+            <button type="button" class="btn danger" id="clear-day">Clear this day</button>
+          </div>
+          <p class="muted">Reports are saved in this browser. Export a backup to move them to another computer.</p>
+        </fieldset>
+      </div>
+      <div class="dlg-foot"><button class="btn primary" value="close">Done</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
