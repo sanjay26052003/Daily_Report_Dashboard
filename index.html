@@ -4,12 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Daily Work Report</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="vendor/fonts/inter.css" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="vendor/html2canvas.min.js" defer></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
 </head>
 <body>
   <!-- Icon sprite -->
@@ -104,7 +102,7 @@
         <div class="kpi"><div class="kpi-ic ok"><svg class="ic"><use href="#i-check"/></svg></div><div><div class="kpi-val" id="stat-completed">0</div><div class="kpi-lbl">Completed</div></div></div>
         <div class="kpi"><div class="kpi-ic warn"><svg class="ic"><use href="#i-clock"/></svg></div><div><div class="kpi-val" id="stat-pending">0</div><div class="kpi-lbl">Pending</div></div></div>
         <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-shape"/></svg></div><div><div class="kpi-val" id="stat-shapes">0</div><div class="kpi-lbl">Shapes</div></div></div>
-        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-file"/></svg></div><div><div class="kpi-val" id="stat-clients">0</div><div class="kpi-lbl">Clients</div></div></div>
+        <div class="kpi"><div class="kpi-ic info"><svg class="ic"><use href="#i-file"/></svg></div><div><div class="kpi-val" id="stat-clients">0</div><div class="kpi-lbl">Projects</div></div></div>
         <div class="kpi kpi-wide"><div class="kpi-ic neutral"><svg class="ic"><use href="#i-users"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Tasks by assigned person</div><div class="chips" id="stat-people"></div></div></div>
       </section>
 
@@ -144,7 +142,7 @@
           <section class="block">
             <h2 class="block-head">
               <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9.5 16.5l4.5 4.5 8.5-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Completed Tasks
+              <span id="title-completed">Completed Tasks</span>
               <span class="block-count" id="count-completed"></span>
             </h2>
             <table class="grid" id="completed-table"></table>
@@ -154,7 +152,7 @@
           <section class="block">
             <h2 class="block-head">
               <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16 8.5V16l5 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Pending
+              <span id="title-pending">Pending</span>
               <span class="block-count" id="count-pending"></span>
             </h2>
             <table class="grid" id="pending-table"></table>
@@ -164,7 +162,7 @@
           <section class="remarks">
             <div class="remarks-label">
               <span class="remarks-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
-              Remarks
+              <span id="title-remarks">Remarks</span>
             </div>
             <div class="remarks-text" id="remarks" contenteditable="true" data-placeholder="General remarks for the day…"></div>
           </section>
@@ -208,7 +206,7 @@
         <ul>
           <li>Click any cell in the report and type. Changes save automatically.</li>
           <li><kbd>Enter</kbd> moves to the next row (and adds a new row at the end). <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li>
-          <li>In <b>Assigned Person</b>, <b>Staff Name</b> and <b>Department</b>, names you used before are suggested. Use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd>, or click.</li>
+          <li>In <b>Assigned Person</b> and <b>Department</b>, names you used before are suggested. Use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd>, or click.</li>
           <li>Hover over a row to move it up/down or delete it.</li>
           <li>Click a <b>Status</b> badge to change it.</li>
         </ul>
@@ -249,6 +247,11 @@
           </div>
           <label>Tagline <input name="tagline" /></label>
           <label>Footer motto <input name="footer" /></label>
+          <div class="three">
+            <label>Completed section title <input name="completedTitle" /></label>
+            <label>Pending section title <input name="pendingTitle" /></label>
+            <label>Remarks title <input name="remarksTitle" /></label>
+          </div>
           <div class="logo-row">
             <label class="btn file-btn">Upload logo<input type="file" id="logo-input" accept="image/*" hidden /></label>
             <button type="button" class="btn" id="logo-clear">Remove logo</button>
@@ -264,12 +267,20 @@
           <p class="muted">These appear as choices when you click a Department / Team cell. Type “ / ” to pick a second one.</p>
         </fieldset>
         <fieldset>
-          <legend>Completed table columns</legend>
-          <div class="checks" id="cols-completed"></div>
+          <legend>Columns</legend>
+          <div id="cols-editor"></div>
+          <div class="logo-row"><button type="button" class="btn" id="reset-labels">Reset column names</button></div>
+          <p class="muted">Rename any column, and tick where it shows. Project Name is always shown.</p>
         </fieldset>
         <fieldset>
-          <legend>Pending table columns</legend>
-          <div class="checks" id="cols-pending"></div>
+          <legend>Status options – Completed</legend>
+          <div id="status-completed"></div>
+          <button type="button" class="btn" data-st-add="completed">+ Add status</button>
+        </fieldset>
+        <fieldset>
+          <legend>Status options – Pending</legend>
+          <div id="status-pending"></div>
+          <button type="button" class="btn" data-st-add="pending">+ Add status</button>
         </fieldset>
         <fieldset>
           <legend>Data</legend>

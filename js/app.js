@@ -5,32 +5,33 @@
   const LS_REPORTS = 'drd.reports.v1';
   const LS_SETTINGS = 'drd.settings.v2';
 
-  const COMPLETED_STATUS = ['Completed', 'In Progress', 'Revision', 'On Hold'];
-  const PENDING_STATUS = ['Pending', 'Awaiting Input', 'In Progress', 'On Hold'];
-
-  // Column catalogue. `on` = shown by default; toggle in Settings.
-  // `suggest` = offer names already used in earlier reports.
-  const COLS = {
+  // Status colours a status can use (see .tone-* in styles.css).
+  const TONES = { ok: 'Green', info: 'Blue', warn: 'Amber', hold: 'Red', grey: 'Grey' };
+  const DEFAULT_STATUSES = {
     completed: [
-      { key: 'task',     label: 'Task Description',   on: true, placeholder: 'Client – task description' },
-      { key: 'isplar',   label: 'ISPLAR / DPR No.',   on: true, cls: 'w-no2 center', placeholder: '—' },
-      { key: 'assigned', label: 'Assigned Person',    on: true, cls: 'w-person secondary', placeholder: 'Person', suggest: true },
-      { key: 'owner',    label: 'Staff Name',         on: true, cls: 'w-person secondary', placeholder: 'Staff name', suggest: true },
-      { key: 'team',     label: 'Department / Team',  on: true, cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
-      { key: 'shapes',   label: 'Shapes',             on: false, cls: 'w-shapes center', placeholder: '0' },
-      { key: 'status',   label: 'Status',             on: true, cls: 'w-status', type: 'select', options: COMPLETED_STATUS },
-      { key: 'remarks',  label: 'Remarks',            on: true, cls: 'w-remarks secondary' },
+      { name: 'Completed', tone: 'ok' }, { name: 'In Progress', tone: 'info' },
+      { name: 'Revision', tone: 'info' }, { name: 'On Hold', tone: 'hold' },
     ],
     pending: [
-      { key: 'task',     label: 'Task Description',   on: true, placeholder: 'Client – task description' },
-      { key: 'isplar',   label: 'ISPLAR / DPR No.',   on: true, cls: 'w-no2 center', placeholder: '—' },
-      { key: 'assigned', label: 'Assigned Person',    on: true, cls: 'w-person secondary', placeholder: 'Person', suggest: true },
-      { key: 'owner',    label: 'Staff Name',         on: true, cls: 'w-person secondary', placeholder: 'Staff name', suggest: true },
-      { key: 'team',     label: 'Department / Team',  on: false, cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
-      { key: 'status',   label: 'Status',             on: true, cls: 'w-status', type: 'select', options: PENDING_STATUS },
-      { key: 'remarks',  label: 'Remarks',            on: true, cls: 'w-remarks secondary', placeholder: 'What is needed to proceed' },
+      { name: 'Pending', tone: 'warn' }, { name: 'Awaiting Input', tone: 'warn' },
+      { name: 'In Progress', tone: 'info' }, { name: 'On Hold', tone: 'hold' },
     ],
   };
+
+  // One column layout shared by both tables. Names and which table shows
+  // each column are editable in Settings. `on` = default visibility.
+  // `suggest` = offer values already used in earlier reports.
+  const COLUMNS = [
+    { key: 'task',     label: 'Project Name',      on: { completed: true,  pending: true },  placeholder: 'Project / client name', locked: true },
+    { key: 'work',     label: 'Task',              on: { completed: true,  pending: true },  cls: 'w-work', placeholder: 'What was done / to do' },
+    { key: 'isplar',   label: 'ISPLAR / DPR No.',  on: { completed: true,  pending: true },  cls: 'w-no2 center', placeholder: '—' },
+    { key: 'assigned', label: 'Assigned Person',   on: { completed: true,  pending: true },  cls: 'w-person secondary', placeholder: 'Person', suggest: true },
+    { key: 'team',     label: 'Department / Team', on: { completed: true,  pending: true },  cls: 'w-team secondary', placeholder: 'Design / Production', suggest: true },
+    { key: 'shapes',   label: 'Shapes',            on: { completed: false, pending: false }, cls: 'w-shapes center', placeholder: '0' },
+    { key: 'status',   label: 'Status',            on: { completed: true,  pending: true },  cls: 'w-status', type: 'select' },
+    { key: 'remarks',  label: 'Remarks',           on: { completed: true,  pending: true },  cls: 'w-remarks secondary' },
+  ];
+  const SECTIONS = ['completed', 'pending'];
 
   const DEFAULT_SETTINGS = {
     company: 'ICEIL',
@@ -39,6 +40,9 @@
     tagline: 'DESIGN • MANUFACTURE • DELIVER',
     footer: 'TOGETHER TOWARDS EXCELLENCE',
     preparedBy: '',
+    completedTitle: 'Completed Tasks',
+    pendingTitle: 'Pending',
+    remarksTitle: 'Remarks',
     logo: '',
     departments: ['Design', 'Production', 'R&D', 'Coordination'],
   };
@@ -58,11 +62,20 @@
   const icon = (id) => `<svg class="ic"><use href="#i-${id}"/></svg>`;
 
   function mergeSettings(saved = {}) {
-    const out = { ...DEFAULT_SETTINGS, ...saved, cols: {} };
+    const out = { ...DEFAULT_SETTINGS, ...saved, cols: {}, labels: {}, statuses: {} };
+    const fresh = !saved.labels; // settings from before columns were renamed
     out.departments = Array.isArray(saved.departments) ? [...saved.departments] : [...DEFAULT_SETTINGS.departments];
-    for (const sec of Object.keys(COLS)) {
+    for (const c of COLUMNS) out.labels[c.key] = (!fresh && saved.labels?.[c.key]) || c.label;
+    for (const sec of SECTIONS) {
       out.cols[sec] = {};
-      for (const c of COLS[sec]) out.cols[sec][c.key] = saved.cols?.[sec]?.[c.key] ?? c.on;
+      for (const c of COLUMNS) {
+        const was = fresh ? undefined : saved.cols?.[sec]?.[c.key];
+        out.cols[sec][c.key] = c.locked ? true : (was ?? c.on[sec]);
+      }
+      const st = saved.statuses?.[sec];
+      out.statuses[sec] = Array.isArray(st) && st.length
+        ? st.map((o) => ({ name: String(o.name || ''), tone: o.tone in TONES ? o.tone : 'grey' }))
+        : DEFAULT_STATUSES[sec].map((o) => ({ ...o }));
     }
     return out;
   }
@@ -80,7 +93,11 @@
   let calMonth = currentDate.slice(0, 7); // YYYY-MM shown in the sidebar calendar
 
   const report = () => (reports[currentDate] ||= blankReport());
-  const visibleCols = (sec) => COLS[sec].filter((c) => settings.cols[sec][c.key]);
+  const visibleCols = (sec) => COLUMNS.filter((c) => settings.cols[sec][c.key]);
+  const colLabel = (key) => settings.labels[key] || COLUMNS.find((c) => c.key === key)?.label || key;
+  const statusNames = (sec) => settings.statuses[sec].map((o) => o.name).filter(Boolean);
+  const toneOf = (sec, name) => settings.statuses[sec].find((o) => o.name === name)?.tone
+    || Object.values(settings.statuses).flat().find((o) => o.name === name)?.tone || 'grey';
 
   /* ================= Persistence ================= */
   let saveTimer;
@@ -136,6 +153,9 @@
     $('#report-title').textContent = settings.title;
     $('#tagline').textContent = settings.tagline;
     $('#footer-motto').textContent = settings.footer;
+    $('#title-completed').textContent = settings.completedTitle;
+    $('#title-pending').textContent = settings.pendingTitle;
+    $('#title-remarks').textContent = settings.remarksTitle;
     $('#prepared-by').textContent = settings.preparedBy ? `Prepared by: ${settings.preparedBy}` : '';
     $('#side-name').textContent = settings.company;
     const img = $('#brand-logo');
@@ -146,23 +166,25 @@
       : esc(settings.company.slice(0, 2).toUpperCase());
   }
 
-  function cellHTML(col, row) {
+  function cellHTML(col, row, sec) {
     const val = row[col.key] ?? '';
+    const label = colLabel(col.key);
     if (col.type === 'select') {
-      const cur = val || col.options[0];
-      const opts = col.options.includes(cur) ? col.options : [cur, ...col.options];
-      return `<td class="${col.cls || ''}"><select class="status status-${slug(cur)}" data-field="${col.key}" aria-label="${esc(col.label)}">${
+      const names = statusNames(sec);
+      const cur = val || names[0] || '';
+      const opts = names.includes(cur) || !cur ? names : [cur, ...names];
+      return `<td class="${col.cls || ''}"><select class="status tone-${toneOf(sec, cur)}" data-field="${col.key}" aria-label="${esc(label)}">${
         opts.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')
       }</select></td>`;
     }
-    return `<td class="${col.cls || ''}" contenteditable="true" data-field="${col.key}"${col.suggest ? ' data-suggest="1"' : ''} data-placeholder="${esc(col.placeholder || col.label)}">${esc(val)}</td>`;
+    return `<td class="${col.cls || ''}" contenteditable="true" data-field="${col.key}"${col.suggest ? ' data-suggest="1"' : ''} data-placeholder="${esc(col.placeholder || label)}">${esc(val)}</td>`;
   }
 
   function renderTable(sec) {
     const table = $(`#${sec}-table`);
     const cols = visibleCols(sec);
     const rows = report()[sec];
-    const head = `<thead><tr><th class="col-no">No.</th>${cols.map((c) => `<th class="${c.cls || ''}">${esc(c.label)}</th>`).join('')}<th class="col-actions no-print"></th></tr></thead>`;
+    const head = `<thead><tr><th class="col-no">No.</th>${cols.map((c) => `<th class="${c.cls || ''}">${esc(colLabel(c.key))}</th>`).join('')}<th class="col-actions no-print"></th></tr></thead>`;
 
     let body;
     if (!rows.length) {
@@ -171,7 +193,7 @@
     } else {
       body = rows.map((row, i) => `<tr data-i="${i}">
         <td class="col-no">${i + 1}.</td>
-        ${cols.map((c) => cellHTML(c, row)).join('')}
+        ${cols.map((c) => cellHTML(c, row, sec)).join('')}
         <td class="col-actions no-print"><div class="row-tools">
           <button class="row-act" data-act="up" title="Move up" aria-label="Move row ${i + 1} up">${icon('up')}</button>
           <button class="row-act" data-act="down" title="Move down" aria-label="Move row ${i + 1} down">${icon('down')}</button>
@@ -197,9 +219,8 @@
     $('#stat-pending').textContent = pend.length;
     $('#stat-shapes').textContent = done.reduce((s, x) => s + (parseFloat(x.shapes) || 0), 0);
 
-    // Clients: text before the first dash of the task description.
-    const keys = done.concat(pend).map((x) =>
-      String(x.task || '').split(/\s[–—-]\s/)[0].trim().toLowerCase()).filter(Boolean);
+    // Projects: distinct project names across both tables.
+    const keys = done.concat(pend).map((x) => String(x.task || '').trim().toLowerCase()).filter(Boolean);
     $('#stat-clients').textContent = new Set(keys).size;
 
     const people = {};
@@ -210,7 +231,7 @@
     const entries = Object.entries(people).sort((a, b) => b[1] - a[1]);
     $('#stat-people').innerHTML = entries.length
       ? entries.map(([t, n]) => `<span class="chip">${esc(t)}<b>${n}</b></span>`).join('')
-      : '<span class="chip none">Fill in “Assigned Person” to see the split</span>';
+      : `<span class="chip none">Fill in “${esc(colLabel('assigned'))}” to see the split</span>`;
     updateCounts();
   }
 
@@ -261,7 +282,7 @@
     const totDone = all.reduce((s, d) => s + filled(reports[d].completed).length, 0);
     $('#reports-summary').textContent = `${all.length} report${all.length === 1 ? '' : 's'} · ${totDone} tasks completed in total`;
 
-    const head = `<thead><tr><th>Date</th><th class="num">Completed</th><th class="num">Pending</th><th>Assigned Persons</th><th>Staff</th><th>Tasks</th><th></th></tr></thead>`;
+    const head = `<thead><tr><th>Date</th><th class="num">Completed</th><th class="num">Pending</th><th>${esc(colLabel('assigned'))}</th><th>${esc(colLabel('task'))}</th><th>${esc(colLabel('work'))}</th><th></th></tr></thead>`;
     if (!rows.length) {
       $('#reports-table').innerHTML = head + `<tbody><tr><td colspan="7" class="list-empty">${all.length ? 'No reports match your search.' : 'No saved reports yet. Fill in today\'s report on the Dashboard.'}</td></tr></tbody>`;
       return;
@@ -271,13 +292,13 @@
       const r = reports[d];
       const done = filled(r.completed), pend = filled(r.pending);
       const items = done.concat(pend);
-      const tasks = items.map((x) => x.task).filter(Boolean);
+      const tasks = items.map((x) => x.work).filter(Boolean);
       return `<tr data-date="${d}" tabindex="0">
         <td><div class="l-date">${fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })}</div><div class="l-sub">${fmt(d, { weekday: 'long' })}</div></td>
         <td class="num"><span class="pill ok">${done.length}</span></td>
         <td class="num"><span class="pill ${pend.length ? 'warn' : 'muted'}">${pend.length}</span></td>
         <td>${esc(uniq(items.map((x) => x.assigned)).join(', ')) || '<span class="l-sub">—</span>'}</td>
-        <td>${esc(uniq(items.map((x) => x.owner)).join(', ')) || '<span class="l-sub">—</span>'}</td>
+        <td>${esc(uniq(items.map((x) => x.task)).join(', ')) || '<span class="l-sub">—</span>'}</td>
         <td class="l-tasks">${esc(tasks.slice(0, 2).join(' · '))}${tasks.length > 2 ? ` <span class="l-sub">+${tasks.length - 2} more</span>` : ''}</td>
         <td class="num"><button class="btn small-btn" data-open="${d}">${icon('open')} Open</button></td>
       </tr>`;
@@ -368,15 +389,14 @@
     const rows = report()[sec];
     const prev = rows[rows.length - 1];
     rows.push({
-      task: '', isplar: '', remarks: '', shapes: '',
+      task: prev?.task || '', work: '', isplar: '', remarks: '', shapes: '',
       team: prev?.team || '',
-      owner: '',
       assigned: prev?.assigned || settings.preparedBy || '',
-      status: sec === 'completed' ? COMPLETED_STATUS[0] : PENDING_STATUS[0],
+      status: statusNames(sec)[0] || '',
     });
     renderTable(sec);
     persistSoon();
-    if (focus) focusCell(sec, rows.length - 1, visibleCols(sec)[0]?.key);
+    if (focus) focusCell(sec, rows.length - 1, prev?.task ? (visibleCols(sec)[1]?.key || 'task') : 'task');
   }
 
   function focusCell(sec, i, field) {
@@ -409,7 +429,7 @@
       const el = e.target.closest('select[data-field]');
       if (!el) return;
       report()[sec][rowOf(el)][el.dataset.field] = el.value;
-      el.className = `status status-${slug(el.value)}`;
+      el.className = `status tone-${toneOf(sec, el.value)}`;
       persistSoon();
     });
 
@@ -480,8 +500,9 @@
     const src = savedDates().filter((d) => d < currentDate).find((d) => filled(reports[d].pending).length);
     if (!src) { toast('No earlier report has pending items.'); return; }
     const dest = report().pending;
-    const existing = new Set(dest.map((x) => String(x.task).trim().toLowerCase()));
-    const fresh = filled(reports[src].pending).filter((x) => !existing.has(String(x.task).trim().toLowerCase()));
+    const keyOf = (x) => `${String(x.task || '').trim()}|${String(x.work || '').trim()}`.toLowerCase();
+    const existing = new Set(dest.map(keyOf));
+    const fresh = filled(reports[src].pending).filter((x) => !existing.has(keyOf(x)));
     dest.push(...fresh.map((x) => ({ ...x })));
     renderTable('pending');
     persist(true);
@@ -492,23 +513,19 @@
     const r = report();
     const done = filled(r.completed), pend = filled(r.pending);
     const line = (x, i, sec) => {
-      const on = settings.cols[sec];
-      const bits = [x.task];
-      if (on.isplar && x.isplar) bits.push(`ISPLAR/DPR ${x.isplar}`);
-      if (on.assigned && x.assigned) bits.push(`Assigned: ${x.assigned}`);
-      if (on.owner && x.owner) bits.push(`Staff: ${x.owner}`);
-      if (on.team && x.team) bits.push(x.team);
-      if (on.shapes && x.shapes) bits.push(`${x.shapes} shape(s)`);
-      if (on.status && x.status) bits.push(x.status);
-      if (on.remarks && x.remarks) bits.push(x.remarks);
-      return `${i + 1}. ${bits.filter(Boolean).join(' – ')}`;
+      const bits = visibleCols(sec).filter((c) => x[c.key] && String(x[c.key]).trim()).map((c) => {
+        const v = String(x[c.key]).trim();
+        if (c.key === 'task' || c.key === 'work' || c.key === 'status' || c.key === 'remarks' || c.key === 'team') return v;
+        return `${colLabel(c.key)}: ${v}`;
+      });
+      return `${i + 1}. ${bits.join(' – ')}`;
     };
     const out = [
       `*${settings.company} – ${settings.title} – ${dotted(currentDate)}*`, '',
-      '*Completed Tasks*', ...(done.length ? done.map((x, i) => line(x, i, 'completed')) : ['—']), '',
-      '*Pending*', ...(pend.length ? pend.map((x, i) => line(x, i, 'pending')) : ['No pending items reported']),
+      `*${settings.completedTitle}*`, ...(done.length ? done.map((x, i) => line(x, i, 'completed')) : ['—']), '',
+      `*${settings.pendingTitle}*`, ...(pend.length ? pend.map((x, i) => line(x, i, 'pending')) : ['No pending items reported']),
     ];
-    if (r.remarks.trim()) out.push('', `*Remarks:* ${r.remarks.trim()}`);
+    if (r.remarks.trim()) out.push('', `*${settings.remarksTitle}:* ${r.remarks.trim()}`);
     if (settings.preparedBy) out.push('', `– ${settings.preparedBy}`);
     return out.join('\n');
   }
@@ -533,12 +550,14 @@
       onclone: (doc) => {
         doc.body.classList.add('capture');
         doc.querySelectorAll('[data-placeholder]').forEach((el) => el.removeAttribute('data-placeholder'));
+        // html2canvas copies ::before text before this hook runs; drop the placeholder copies.
+        doc.querySelectorAll('html2canvaspseudoelement').forEach((el) => { if (!el.closest('td, .remarks-text')?.textContent.replace(el.textContent, '').trim()) el.remove(); });
         const rep = doc.getElementById('report');
         rep.style.width = '1120px';
         // Swap the status drop-downs for static badges so they render cleanly.
         doc.querySelectorAll('select.status').forEach((sel) => {
           const span = doc.createElement('span');
-          span.className = `status-badge status-${slug(sel.value)}`;
+          span.className = `status-badge ${[...sel.classList].find((k) => k.startsWith('tone-')) || 'tone-grey'}`;
           span.textContent = sel.value;
           sel.replaceWith(span);
         });
@@ -596,7 +615,7 @@
       toast('Downloaded.');
     } catch (e) {
       toast(e.message === 'offline'
-        ? 'Downloads need an internet connection to load. Use Print instead.'
+        ? 'The download tools did not load (vendor folder missing?). Use Print instead.'
         : 'Could not create the file. Try Print instead.');
       console.error(e);
     } finally {
@@ -626,14 +645,29 @@
   /* ================= Settings ================= */
   function openSettings() {
     const f = $('#settings-form');
-    for (const k of Object.keys(DEFAULT_SETTINGS)) if (f.elements[k]) f.elements[k].value = settings[k];
-    for (const sec of Object.keys(COLS)) {
-      $(`#cols-${sec}`).innerHTML = COLS[sec].map((c) =>
-        `<label><input type="checkbox" data-sec="${sec}" data-col="${c.key}"${settings.cols[sec][c.key] ? ' checked' : ''}${c.key === 'task' ? ' disabled' : ''}> ${esc(c.label)}</label>`
-      ).join('');
-    }
+    for (const k of Object.keys(DEFAULT_SETTINGS)) if (f.elements[k] && typeof settings[k] === 'string') f.elements[k].value = settings[k];
+    renderColumnEditor();
+    SECTIONS.forEach(renderStatusEditor);
     renderDepartments();
     $('#settings').showModal();
+  }
+
+  function renderColumnEditor() {
+    $('#cols-editor').innerHTML = `<div class="col-row col-head"><span>Column name</span><span>Completed</span><span>Pending</span></div>` +
+      COLUMNS.map((c) => `<div class="col-row">
+        <input data-label="${c.key}" value="${esc(colLabel(c.key))}" placeholder="${esc(c.label)}" aria-label="Name of the ${esc(c.label)} column" />
+        ${SECTIONS.map((sec) => `<input type="checkbox" data-sec="${sec}" data-col="${c.key}"${settings.cols[sec][c.key] ? ' checked' : ''}${c.locked ? ' disabled' : ''} aria-label="Show ${esc(colLabel(c.key))} in ${sec}" />`).join('')}
+      </div>`).join('');
+  }
+
+  function renderStatusEditor(sec) {
+    const toneOpts = (cur) => Object.entries(TONES).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v}</option>`).join('');
+    $(`#status-${sec}`).innerHTML = settings.statuses[sec].map((o, i) => `<div class="opt-row">
+        <span class="tone-dot tone-${o.tone}"></span>
+        <input data-st-sec="${sec}" data-st-i="${i}" data-st="name" value="${esc(o.name)}" placeholder="Status name" aria-label="Status ${i + 1} name" />
+        <select data-st-sec="${sec}" data-st-i="${i}" data-st="tone" aria-label="Status ${i + 1} colour">${toneOpts(o.tone)}</select>
+        <button type="button" class="icon-btn ghost-dark" data-st-del="${sec}" data-st-i="${i}" aria-label="Remove ${esc(o.name)}"${settings.statuses[sec].length < 2 ? ' disabled' : ''}>✕</button>
+      </div>`).join('');
   }
 
   function renderDepartments() {
@@ -659,17 +693,71 @@
   }
 
   function wireSettings() {
-    $('#settings-form').addEventListener('input', (e) => {
+    const onSettingsEdit = (e) => {
       const el = e.target;
       if (el.type === 'checkbox' && el.dataset.sec) {
         settings.cols[el.dataset.sec][el.dataset.col] = el.checked;
         renderTable(el.dataset.sec);
+      } else if (el.dataset.label) {
+        settings.labels[el.dataset.label] = el.value.trim() || COLUMNS.find((c) => c.key === el.dataset.label).label;
+        SECTIONS.forEach(renderTable);
+        renderStats();
+      } else if (el.dataset.st) {
+        const sec = el.dataset.stSec, o = settings.statuses[sec][Number(el.dataset.stI)];
+        if (el.dataset.st === 'name') {
+          const old = o.name;
+          o.name = el.value;
+          // Rows that used the old status name follow the rename.
+          if (old && el.value.trim()) for (const r of Object.values(reports)) for (const row of r[sec]) if (row.status === old) row.status = el.value;
+          dirty = true;
+        } else {
+          o.tone = el.value;
+          el.parentElement.querySelector('.tone-dot').className = `tone-dot tone-${o.tone}`;
+        }
+        renderTable(sec);
       } else if (el.name && el.name in DEFAULT_SETTINGS) {
         settings[el.name] = el.value;
         renderBranding();
         document.title = `${settings.title} ${dotted(currentDate)}`;
       } else return;
       persistSettings();
+    };
+    $('#settings-form').addEventListener('input', onSettingsEdit);
+    $('#settings-form').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') onSettingsEdit(e); });
+
+    $('#settings-form').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-st-del]');
+      const add = e.target.closest('[data-st-add]');
+      if (del) {
+        const sec = del.dataset.stDel;
+        settings.statuses[sec].splice(Number(del.dataset.stI), 1);
+      } else if (add) {
+        const sec = add.dataset.stAdd;
+        settings.statuses[sec].push({ name: '', tone: 'grey' });
+        renderStatusEditor(sec);
+        $$(`#status-${sec} input`).pop().focus();
+        persistSettings();
+        return;
+      } else return;
+      persistSettings();
+      renderStatusEditor(del.dataset.stDel);
+      renderTable(del.dataset.stDel);
+    });
+    $('#settings').addEventListener('close', () => {
+      // Drop status rows left empty, then save any renamed statuses.
+      for (const sec of SECTIONS) {
+        const kept = settings.statuses[sec].filter((o) => o.name.trim());
+        settings.statuses[sec] = kept.length ? kept : DEFAULT_STATUSES[sec].map((o) => ({ ...o }));
+      }
+      persistSettings();
+      persist();
+      renderAll();
+    });
+    $('#reset-labels').addEventListener('click', () => {
+      for (const c of COLUMNS) settings.labels[c.key] = c.label;
+      persistSettings();
+      renderColumnEditor();
+      SECTIONS.forEach(renderTable);
     });
 
     $('#logo-input').addEventListener('change', (e) => {

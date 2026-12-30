@@ -8,8 +8,9 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **Type in the report.** Click any cell. <kbd>Enter</kbd> moves to the next row and adds a new
   row at the end. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line inside a cell.
 - **Rows.** Hover over a row to move it up or down, or to delete it.
-- **Columns.** Task Description, ISPLAR / DPR No., Assigned Person, Staff Name,
-  Department / Team, Status, Remarks. Name columns suggest names you have used before.
+- **Columns.** Both tables use the same layout: Project Name, Task, ISPLAR / DPR No.,
+  Assigned Person, Department / Team, Status, Remarks (Shapes is optional). Name columns suggest
+  names you have used before. A new row copies the project, person and team from the row above.
 - **Dates.** Use ‹ › / Today / the date picker, or the sidebar calendar (a green dot marks days with
   a report). The **Reports** page lists every saved day, with search.
 - **Carry forward pending.** Copies the pending items from your last earlier report into today's.
@@ -17,9 +18,11 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **Download ▾**: **PDF** (A4 landscape), **Photo (JPG)** for WhatsApp, or **Photo (PNG)**, saved straight to
   your Downloads folder. **Print** opens the browser's print dialog.
 - **⚙ Settings**
-  - Company name, title, tagline, footer, logo, "Prepared by".
+  - Company name, title, tagline, footer, logo, "Prepared by", and the section titles
+    (Completed / Pending / Remarks).
+  - Columns: rename any column, and choose whether it shows in Completed, Pending or both.
+  - Status options for each table: rename, recolour, add or remove.
   - Departments / Teams list: add or remove names; they appear as choices in the Department / Team cell.
-  - Show or hide any column (including Shapes) for each table.
   - Export or import a JSON backup.
 
 ## Data
@@ -27,7 +30,9 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 Reports are saved automatically in the browser's `localStorage`. They stay on this computer and in
 this browser only. Use **Export backup** to move them to another machine, or to keep a copy.
 
-The PDF and photo downloads load `html2canvas` and `jsPDF` from a CDN, so they need internet. Print works offline.
+Everything works offline. The PDF/photo tools (`html2canvas`, `jsPDF`) and the Inter font are in
+`vendor/`. To use it on another computer, copy the whole folder (or the zip), open `index.html`, and
+bring your reports over with **Export backup** → **Import backup**.
 
 ## Files
 
@@ -35,4 +40,5 @@ The PDF and photo downloads load `html2canvas` and `jsPDF` from a CDN, so they n
 index.html      page layout
 css/styles.css  screen + print styles
 js/app.js       data, editing, export
+vendor/         html2canvas 1.4.1, jsPDF 2.5.1 (MIT), Inter font (OFL), for offline use
 ```
