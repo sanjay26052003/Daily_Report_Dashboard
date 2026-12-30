@@ -109,7 +109,14 @@
       </div>
       <div class="actions">
         <button class="btn" id="carry-btn" title="Copy pending items from your last report"><svg class="ic"><use href="#i-forward"/></svg> Carry Forward</button>
-        <button class="btn" id="copy-text-btn" title="Copy as text for WhatsApp / email"><svg class="ic"><use href="#i-copy"/></svg> Copy Text</button>
+        <div class="menu" id="copy-menu">
+          <button class="btn" id="copy-btn" aria-haspopup="true" aria-expanded="false" title="Copy the report to paste in a WhatsApp group or email"><svg class="ic"><use href="#i-copy"/></svg> Copy <svg class="ic sm"><use href="#i-caret"/></svg></button>
+          <div class="menu-list" role="menu" hidden>
+            <button role="menuitem" data-copy="image"><svg class="ic"><use href="#i-image"/></svg><span><b>Copy as image</b><small>Paste (Ctrl+V) in a WhatsApp group</small></span></button>
+            <button role="menuitem" data-copy="text" id="copy-text-btn"><svg class="ic"><use href="#i-copy"/></svg><span><b>Copy as text</b><small>Plain message for WhatsApp / email</small></span></button>
+            <button role="menuitem" data-copy="share" id="share-btn"><svg class="ic"><use href="#i-forward"/></svg><span><b>Share…</b><small>Send the image with another app</small></span></button>
+          </div>
+        </div>
         <button class="btn" id="print-btn" title="Print"><svg class="ic"><use href="#i-print"/></svg> Print</button>
         <div class="menu" id="dl-menu">
           <button class="btn primary" id="dl-btn" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg> Download <svg class="ic sm"><use href="#i-caret"/></svg></button>
@@ -259,7 +266,8 @@
         </ul>
         <h3>Sharing</h3>
         <ul>
-          <li><b>Download</b> → PDF, Photo (JPG) or Photo (PNG). <b>Copy text</b> gives a WhatsApp-ready message.</li>
+          <li><b>Download</b> → PDF, Photo (JPG) or Photo (PNG). </li>
+          <li><b>Copy → Copy as image</b>, then open your WhatsApp group and press <kbd>Ctrl</kbd>+<kbd>V</kbd> to post the report as a picture. <b>Copy as text</b> gives a plain message instead.</li>
           <li>Reports are stored in this browser. Use <b>Settings → Export backup</b> to keep a copy.</li>
         </ul>
       </div>

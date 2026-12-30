@@ -14,7 +14,11 @@ ICEIL report style. It needs no install and no server: open `index.html` in Chro
 - **Dates.** Use ‹ › / Today / the date picker, or the sidebar calendar (a green dot marks days with
   a report). The **Reports** page lists every saved day, with search.
 - **Carry forward pending.** Copies the pending items from your last earlier report into today's.
-- **Copy text.** Copies the report as plain text you can paste into WhatsApp or email.
+- **Copy ▾**
+  - **Copy as image:** copies the report as a picture. Open the WhatsApp group (WhatsApp Desktop
+    or web.whatsapp.com) and press Ctrl+V to post it.
+  - **Copy as text:** a plain message for WhatsApp or email.
+  - **Share…:** opens the Windows share window with the image (where available).
 - **Download ▾**: **PDF** (A4 landscape), **Photo (JPG)** for WhatsApp, or **Photo (PNG)**, saved straight to
   your Downloads folder. **Print** opens the browser's print dialog.
 - **⚙ Settings**

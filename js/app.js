@@ -575,6 +575,45 @@
     });
   }
 
+  const canvasBlob = (canvas) => new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
+
+  async function prepareImage() {
+    if (!settings.preparedBy) askNameAndRole();
+    persist();
+    document.body.classList.add('busy');
+    try { return await canvasBlob(await renderCanvas()); }
+    finally { document.body.classList.remove('busy'); }
+  }
+
+  // Copy the report as a picture, ready to paste (Ctrl+V) into a WhatsApp group.
+  async function copyImage() {
+    toast('Preparing image…');
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('noclip');
+      // Pass the promise straight to ClipboardItem so the browser keeps the click permission.
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': prepareImage() })]);
+      toast('Report copied as image. Open the WhatsApp group and press Ctrl+V.');
+    } catch (e) {
+      console.error(e);
+      toast(e.message === 'offline' ? 'The image tools did not load. Use Copy as text.' : 'This browser could not copy the image. Use Download → Photo instead.');
+    }
+  }
+
+  async function shareImage() {
+    try {
+      const blob = await prepareImage();
+      const file = new File([blob], `${fileBase()}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${settings.title} ${dotted(currentDate)}`, text: `${settings.title} – ${dotted(currentDate)}` });
+      } else {
+        triggerDownload(URL.createObjectURL(blob), file.name);
+        toast('Sharing is not available here, so the image was downloaded instead.');
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') { console.error(e); toast('Could not share. Use Copy as image or Download instead.'); }
+    }
+  }
+
   const fileBase = () => `${slug(settings.company) || 'daily'}-daily-report-${dotted(currentDate)}`;
 
   function triggerDownload(href, name) {
@@ -662,6 +701,16 @@
     if (e.key !== 'Escape') return;
     const openOne = popups.find((p) => !p.panel.hidden);
     if (openOne) { openOne.close(); openOne.btn.focus(); }
+  });
+
+  const copyMenu = makePopup($('#copy-btn'), $('#copy-menu .menu-list'), () => $('#copy-menu .menu-list button').focus());
+  $('#copy-menu .menu-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    copyMenu.close();
+    if (b.dataset.copy === 'image') copyImage();
+    if (b.dataset.copy === 'text') copyText();
+    if (b.dataset.copy === 'share') shareImage();
   });
 
   const dlMenu = makePopup($('#dl-btn'), $('#dl-menu .menu-list'), () => $('#dl-menu .menu-list button').focus());
@@ -905,7 +954,6 @@
     $('#cal-next').addEventListener('click', () => moveMonth(1));
 
     $('#carry-btn').addEventListener('click', carryForward);
-    $('#copy-text-btn').addEventListener('click', copyText);
     $('#print-btn').addEventListener('click', () => { persist(); window.print(); });
     $('#settings-btn').addEventListener('click', openSettings);
 
